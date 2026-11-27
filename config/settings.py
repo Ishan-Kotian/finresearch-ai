@@ -1,0 +1,52 @@
+import os
+from pathlib import Path
+from dotenv import load_dotenv
+
+# Project root directory
+BASE_DIR = Path(__file__).resolve().parents[1]
+
+# Load environment variables
+load_dotenv(BASE_DIR / ".env")
+
+# Data directories
+DATA_DIR = BASE_DIR / "data"
+BRONZE_DIR = DATA_DIR / "bronze"
+STAGING_DIR = DATA_DIR / "staging"
+
+SEC_DIR = BRONZE_DIR / "sec"
+FILINGS_DIR = BRONZE_DIR / "filings"
+MARKET_DIR = BRONZE_DIR / "market"
+
+# SEC configuration
+SEC_USER_AGENT = os.getenv("SEC_USER_AGENT", "")
+SEC_DATA_URL = "https://data.sec.gov"
+SEC_ARCHIVE_URL = "https://www.sec.gov/Archives/edgar/data"
+
+# Historical data configuration
+START_DATE = os.getenv("START_DATE", "2020-01-01")
+FILINGS_PER_COMPANY = int(
+    os.getenv("FILINGS_PER_COMPANY", "8")
+)
+
+# Databricks configuration
+DATABRICKS_CATALOG = os.getenv(
+    "DATABRICKS_CATALOG", "finresearch"
+)
+
+# Company ticker and SEC CIK mapping
+COMPANIES = {
+    "NVDA": "0001045810",
+    "MSFT": "0000789019",
+    "AAPL": "0000320193",
+    "GOOGL": "0001652044",
+    "AMD": "0000002488",
+}
+
+# Create required directories
+for directory in [
+    SEC_DIR,
+    FILINGS_DIR,
+    MARKET_DIR,
+    STAGING_DIR,
+]:
+    directory.mkdir(parents=True, exist_ok=True)
