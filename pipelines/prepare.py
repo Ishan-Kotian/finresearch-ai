@@ -194,7 +194,12 @@ def prepare_financial_facts():
 
     output = STAGING_DIR / "financial_facts.parquet"
 
-    financials.to_parquet(output, index=False)
+    financials.to_parquet(
+    output,
+    index=False,
+    engine="pyarrow",
+    coerce_timestamps="us",
+    allow_truncated_timestamps=True,)
 
     logger.info(
         "Saved %s financial facts to %s",
@@ -296,7 +301,12 @@ def prepare_market_prices():
 
     output = STAGING_DIR / "market_prices.parquet"
 
-    market.to_parquet(output, index=False)
+    market.to_parquet(
+    output,
+    index=False,
+    engine="pyarrow",
+    coerce_timestamps="us",
+    allow_truncated_timestamps=True,)
 
     logger.info(
         "Saved %s market records to %s",
@@ -351,7 +361,12 @@ def prepare_filing_index():
 
     output = STAGING_DIR / "filing_index.parquet"
 
-    filings.to_parquet(output, index=False)
+    filings.to_parquet(
+    output,
+    index=False,
+    engine="pyarrow",
+    coerce_timestamps="us",
+    allow_truncated_timestamps=True,)
 
     logger.info(
         "Saved %s filing records to %s",
