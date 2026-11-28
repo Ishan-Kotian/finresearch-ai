@@ -86,9 +86,14 @@ class FinancialEmbeddingEngine:
 
         self.tokenizer = self.model.tokenizer
 
-        self.dimension = (
-            self.model.get_sentence_embedding_dimension()
-        )
+        if hasattr(self.model, "get_embedding_dimension"):
+            self.dimension = (
+                self.model.get_embedding_dimension()
+                )
+        else:
+            self.dimension = (
+                self.model.get_sentence_embedding_dimension()
+            )
 
         if self.dimension != EMBEDDING_DIMENSION:
 

@@ -120,3 +120,19 @@ INDEX_MANIFEST_PATH = (
 )
 
 TOP_K_RESULTS = 10
+
+# ==========================================
+# ADAPTIVE CHUNKING CONFIGURATION
+# ==========================================
+
+ADAPTIVE_CHUNK_SIZE = 450
+
+ADAPTIVE_CHUNK_OVERLAP = 50
+
+EMBEDDING_CORPUS_PATH = (
+    CHUNKS_DIR / "embedding_chunks.parquet"
+)
+
+EMBEDDING_CORPUS_STATS_PATH = (
+    CHUNKS_DIR / "embedding_corpus_statistics.json"
+)
