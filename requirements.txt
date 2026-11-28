@@ -10,3 +10,11 @@ lxml>=5,<7
 pydantic>=2.7,<3
 tiktoken>=0.7,<1
 tqdm>=4.66,<5
+# AI and embedding models
+torch>=2.2,<3
+transformers>=4.45,<5
+sentence-transformers>=3.3,<6
+huggingface-hub>=0.26,<1
+
+# Vector search
+faiss-cpu>=1.9,<2

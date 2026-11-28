@@ -73,3 +73,50 @@ for directory in [
     VECTORSTORE_DIR,
 ]:
     directory.mkdir(parents=True, exist_ok=True)
+
+# ==========================================
+# EMBEDDING MODEL CONFIGURATION
+# ==========================================
+
+EMBEDDING_MODEL_NAME = "BAAI/bge-small-en-v1.5"
+
+EMBEDDING_DIMENSION = 384
+
+EMBEDDING_BATCH_SIZE = 32
+
+EMBEDDING_MAX_LENGTH = 512
+
+EMBEDDING_DEVICE = "auto"
+
+NORMALIZE_EMBEDDINGS = True
+
+QUERY_INSTRUCTION = (
+    "Represent this sentence for searching "
+    "relevant passages: "
+)
+
+# ==========================================
+# VECTOR STORE CONFIGURATION
+# ==========================================
+
+CORPUS_PATH = (
+    CHUNKS_DIR / "financial_chunks.parquet"
+)
+
+EMBEDDINGS_PATH = (
+    VECTORSTORE_DIR / "financial_embeddings.npy"
+)
+
+VECTOR_METADATA_PATH = (
+    VECTORSTORE_DIR / "vector_metadata.parquet"
+)
+
+FAISS_INDEX_PATH = (
+    VECTORSTORE_DIR / "financial_index.faiss"
+)
+
+INDEX_MANIFEST_PATH = (
+    VECTORSTORE_DIR / "index_manifest.json"
+)
+
+TOP_K_RESULTS = 10
