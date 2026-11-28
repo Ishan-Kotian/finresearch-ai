@@ -169,3 +169,17 @@ DENSE_WEIGHT = 1.0
 SPARSE_WEIGHT = 1.0
 
 HYBRID_TOP_K = 10
+
+# ==========================================
+# CROSS-ENCODER RERANKING CONFIGURATION
+# ==========================================
+
+RERANKER_MODEL_NAME = "BAAI/bge-reranker-base"
+
+RERANKER_MAX_LENGTH = 512
+
+RERANKER_BATCH_SIZE = 8
+
+RERANKER_CANDIDATE_K = 20
+
+RERANKER_TOP_K = 5
