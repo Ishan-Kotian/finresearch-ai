@@ -136,3 +136,16 @@ EMBEDDING_CORPUS_PATH = (
 EMBEDDING_CORPUS_STATS_PATH = (
     CHUNKS_DIR / "embedding_corpus_statistics.json"
 )
+# ==========================================
+# FINANCIAL RETRIEVAL CONFIGURATION
+# ==========================================
+
+RETRIEVAL_TOP_K = 5
+
+RETRIEVAL_MAX_TOP_K = 50
+
+RETRIEVAL_MIN_SIMILARITY = 0.0
+
+RETRIEVAL_DEDUPLICATE = True
+
+VERIFY_INDEX_CHECKSUMS = True
