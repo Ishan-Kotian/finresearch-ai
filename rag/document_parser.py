@@ -2,7 +2,8 @@ import hashlib
 import re
 
 from pathlib import Path
-from bs4 import BeautifulSoup
+import warnings
+from bs4 import BeautifulSoup, XMLParsedAsHTMLWarning
 from pydantic import BaseModel
 
 
@@ -120,7 +121,12 @@ def extract_blocks(html_path: Path) -> list[str]:
         errors="replace"
     )
 
-    soup = BeautifulSoup(html, "lxml")
+    with warnings.catch_warnings():
+        warnings.simplefilter(
+        "ignore",
+        XMLParsedAsHTMLWarning
+        )
+        soup = BeautifulSoup(html, "lxml")
 
     # Remove unwanted HTML elements.
 
