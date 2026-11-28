@@ -50,3 +50,26 @@ for directory in [
     STAGING_DIR,
 ]:
     directory.mkdir(parents=True, exist_ok=True)
+
+
+# ----------------------------------------
+# RAG Configuration
+# ----------------------------------------
+
+PROCESSED_DIR = DATA_DIR / "processed"
+DOCUMENTS_DIR = PROCESSED_DIR / "documents"
+CHUNKS_DIR = PROCESSED_DIR / "chunks"
+VECTORSTORE_DIR = DATA_DIR / "vectorstore"
+
+CHUNK_SIZE = 350
+CHUNK_OVERLAP = 60
+MIN_CHUNK_TOKENS = 30
+TOKENIZER_NAME = "cl100k_base"
+
+for directory in [
+    PROCESSED_DIR,
+    DOCUMENTS_DIR,
+    CHUNKS_DIR,
+    VECTORSTORE_DIR,
+]:
+    directory.mkdir(parents=True, exist_ok=True)
