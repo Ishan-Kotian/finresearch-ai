@@ -149,3 +149,23 @@ RETRIEVAL_MIN_SIMILARITY = 0.0
 RETRIEVAL_DEDUPLICATE = True
 
 VERIFY_INDEX_CHECKSUMS = True
+
+# ==========================================
+# HYBRID RETRIEVAL CONFIGURATION
+# ==========================================
+
+BM25_K1 = 1.5
+
+BM25_B = 0.75
+
+DENSE_CANDIDATE_K = 30
+
+SPARSE_CANDIDATE_K = 30
+
+RRF_K = 60
+
+DENSE_WEIGHT = 1.0
+
+SPARSE_WEIGHT = 1.0
+
+HYBRID_TOP_K = 10
