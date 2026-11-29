@@ -225,3 +225,45 @@ EVALUATION_RERANK_CANDIDATES = 20
 EVALUATION_RELEVANCE_THRESHOLD = 2
 
 EVALUATION_RANDOM_SEED = 42
+
+# ==========================================
+# LOCAL LLM CONFIGURATION
+# ==========================================
+
+OLLAMA_BASE_URL = "http://127.0.0.1:11434"
+
+LLM_MODEL_NAME = "qwen3:8b"
+LLM_CONTEXT_LENGTH = 4096
+LLM_MAX_OUTPUT_TOKENS = 512
+
+LLM_TEMPERATURE = 0.0
+LLM_SEED = 42
+LLM_THINK = False
+
+LLM_TIMEOUT_SECONDS = 180
+LLM_MAX_RETRIES = 2
+LLM_KEEP_ALIVE = "5m"
+
+
+# ==========================================
+# LLM-AS-A-JUDGE CONFIGURATION
+# ==========================================
+
+JUDGE_MODEL_NAME = LLM_MODEL_NAME
+JUDGE_PROMPT_VERSION = "1.0.0"
+JUDGE_TEMPERATURE = 0.0
+
+JUDGE_OUTPUT_PATH = (
+    EVALUATION_DIR / "ai_relevance_labels.jsonl"
+)
+
+JUDGE_MANIFEST_PATH = (
+    EVALUATION_DIR / "judge_manifest.json"
+)
+
+JUDGE_AGREEMENT_PATH = (
+    EVALUATION_DIR / "judge_agreement.json"
+)
+
+JUDGE_PILOT_SIZE = 20
+JUDGE_RANDOM_SEED = 42
