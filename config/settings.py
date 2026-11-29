@@ -183,3 +183,45 @@ RERANKER_BATCH_SIZE = 8
 RERANKER_CANDIDATE_K = 20
 
 RERANKER_TOP_K = 5
+
+# ==========================================
+# RETRIEVAL EVALUATION CONFIGURATION
+# ==========================================
+
+EVALUATION_DIR = DATA_DIR / "evaluation"
+
+EVALUATION_QUERIES_PATH = (
+    EVALUATION_DIR / "queries.jsonl"
+)
+
+EVALUATION_POOL_PATH = (
+    EVALUATION_DIR / "candidate_pool.parquet"
+)
+
+EVALUATION_LABELS_PATH = (
+    EVALUATION_DIR / "relevance_labels.csv"
+)
+
+EVALUATION_RANKINGS_PATH = (
+    EVALUATION_DIR / "retrieval_rankings.parquet"
+)
+
+EVALUATION_REPORT_PATH = (
+    EVALUATION_DIR / "evaluation_report.json"
+)
+
+EVALUATION_MANIFEST_PATH = (
+    EVALUATION_DIR / "evaluation_manifest.json"
+)
+
+EVALUATION_DATASET_VERSION = "1.0.0"
+
+EVALUATION_K_VALUES = [1, 3, 5, 10]
+
+EVALUATION_POOL_DEPTH = 10
+
+EVALUATION_RERANK_CANDIDATES = 20
+
+EVALUATION_RELEVANCE_THRESHOLD = 2
+
+EVALUATION_RANDOM_SEED = 42
