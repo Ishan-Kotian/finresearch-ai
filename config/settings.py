@@ -267,3 +267,42 @@ JUDGE_AGREEMENT_PATH = (
 
 JUDGE_PILOT_SIZE = 20
 JUDGE_RANDOM_SEED = 42
+
+
+
+# ============================================================
+# PHASE 3 — FINANCIAL RESEARCH RAG
+# ============================================================
+
+RESEARCH_DEFAULT_MODE = "fast"
+
+RESEARCH_SUPPORTED_MODES = [
+    "fast",
+    "deep",
+]
+
+RESEARCH_TOP_K = 5
+
+RESEARCH_MAX_TOP_K = 10
+
+RESEARCH_RERANK_CANDIDATES = 20
+
+RESEARCH_MAX_QUESTION_CHARS = 2000
+
+RESEARCH_CONTEXT_TOKEN_BUDGET = 2000
+
+RESEARCH_MAX_OUTPUT_TOKENS = 768
+
+RESEARCH_TEMPERATURE = 0.0
+
+RESEARCH_PROMPT_VERSION = "1.0.0"
+
+RESEARCH_REQUIRE_CITATIONS = True
+
+RESEARCH_SUPPORTED_TICKERS = [
+    "AAPL",
+    "AMD",
+    "GOOGL",
+    "MSFT",
+    "NVDA",
+]
