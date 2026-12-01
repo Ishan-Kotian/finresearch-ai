@@ -306,3 +306,21 @@ RESEARCH_SUPPORTED_TICKERS = [
     "MSFT",
     "NVDA",
 ]
+
+
+
+# ============================================================
+# PHASE 3.4 — FINANCIAL CONTEXT MANAGEMENT
+# ============================================================
+
+RESEARCH_TOKENIZER_NAME = "Qwen/Qwen3-8B"
+
+RESEARCH_CONTEXT_WINDOW = LLM_CONTEXT_LENGTH
+
+RESEARCH_PROMPT_TOKEN_RESERVE = 768
+
+RESEARCH_CONTEXT_SAFETY_MARGIN = 256
+
+RESEARCH_CONTEXT_BUILDER_VERSION = "1.0.0"
+
+RESEARCH_MIN_EVIDENCE_PER_COMPANY = 1
