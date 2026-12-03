@@ -1,4 +1,6 @@
 import time
+from research.claim_deduplication import deduplicate_claims
+import logging
 
 from typing import Literal
 
@@ -30,6 +32,8 @@ from research.adaptive_prompt import (
 
 
 RAG_ENGINE_VERSION = "1.0.0"
+
+logger = logging.getLogger(__name__)
 
 
 class ValidatedClaim(BaseModel):
@@ -386,6 +390,8 @@ class FinancialRAGEngine:
 
         except Exception as exc:
 
+            logger.exception("Structured generation failed")
+
             telemetry.inference_ms = (
                 time.perf_counter() - t0
             ) * 1000
@@ -435,6 +441,8 @@ class FinancialRAGEngine:
                 generated,
                 prompt.evidence_ids,
             )
+
+            claims = deduplicate_claims(claims)
 
             sources = resolve_sources(
                 claims,
