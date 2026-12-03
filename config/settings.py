@@ -324,3 +324,25 @@ RESEARCH_CONTEXT_SAFETY_MARGIN = 256
 RESEARCH_CONTEXT_BUILDER_VERSION = "1.0.0"
 
 RESEARCH_MIN_EVIDENCE_PER_COMPANY = 1
+
+# Semantic financial claim verification
+
+NLI_MODEL_NAME = "cross-encoder/nli-deberta-v3-small"
+
+NLI_DEVICE = "auto"
+
+NLI_BATCH_SIZE = 8
+
+NLI_MAX_LENGTH = 512
+
+NLI_ENTAILMENT_THRESHOLD = 0.80
+
+NLI_CONTRADICTION_THRESHOLD = 0.80
+
+NLI_VERIFICATION_VERSION = "1.0.0"
+
+NLI_REPORT_PATH = (
+    EVALUATION_DIR
+    / "reports"
+    / "nli_benchmark.json"
+)
