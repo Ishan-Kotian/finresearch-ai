@@ -30,11 +30,13 @@ def validate_market_dataframe(data):
 
     df["date"] = pd.to_datetime(
         df["date"],
+        format="ISO8601",
         errors="coerce",
     ).dt.normalize()
 
     df["ingested_at"] = pd.to_datetime(
         df["ingested_at"],
+        format="ISO8601",
         errors="coerce",
         utc=True,
     )

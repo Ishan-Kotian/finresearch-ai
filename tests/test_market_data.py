@@ -129,6 +129,7 @@ def test_invalid_market_data(
     value,
 ):
 
+    market_data[column] = market_data[column].astype(object)
     market_data.loc[0, column] = value
 
     valid, invalid, report = (
