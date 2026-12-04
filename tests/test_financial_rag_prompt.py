@@ -13,7 +13,7 @@ from prompts.financial_rag import (
 
 def test_prompt_version():
 
-    assert PROMPT_VERSION == "1.0.0"
+    assert PROMPT_VERSION == "1.1.0"
 
 
 def test_system_prompt_exists():

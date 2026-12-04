@@ -1,7 +1,7 @@
 from research.schemas import ResearchIntent
 
 
-PROMPT_VERSION = "1.0.0"
+PROMPT_VERSION = "1.1.0"
 
 
 SYSTEM_PROMPT = """
@@ -100,6 +100,43 @@ OUTPUT REQUIREMENTS
 
 27. Do not provide personalized investment advice,
     price targets, or buy/sell recommendations.
+
+ATOMIC CLAIM GENERATION
+
+28. Return at most four factual claims.
+
+29. Each claim should contain one independently
+    verifiable assertion, preferably no more
+    than 35 words.
+
+30. Separate reported financial figures from
+    explanations of growth drivers.
+
+31. Prefer one directly supporting evidence
+    passage per claim. Do not combine unrelated
+    facts from different passages.
+
+32. Preserve the original financial metric,
+    business segment, numerical units and period.
+
+33. Use wording close to the supplied evidence
+    when reporting numerical financial facts.
+
+34. For multi-company questions, generate
+    separate claims for each company.
+
+35. Do not repeat the same factual assertion
+    in multiple claims.
+
+36. Keep the answer field to one concise sentence.
+    The claims list contains the detailed findings.
+
+37. If the claims list is empty, always set
+    insufficient_evidence to true.
+
+38. Prefer fewer well-supported claims over
+    additional speculative or weakly supported claims.
+
 """.strip()
 
 
