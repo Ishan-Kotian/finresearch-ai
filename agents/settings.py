@@ -1,0 +1,34 @@
+import os
+
+
+AGENT_MODEL = os.getenv(
+    "AGENT_MODEL",
+    "qwen3:8b",
+)
+
+AGENT_BASE_URL = os.getenv(
+    "OLLAMA_BASE_URL",
+    "http://127.0.0.1:11434",
+)
+
+AGENT_TEMPERATURE = 0.0
+
+AGENT_CONTEXT_LENGTH = 4096
+
+AGENT_MAX_OUTPUT_TOKENS = 768
+
+AGENT_MAX_ITERATIONS = 8
+
+AGENT_MAX_TOOL_CALLS = 12
+
+AGENT_MAX_QUESTION_LENGTH = 2000
+
+AGENT_SUPPORTED_TICKERS = (
+    "AAPL",
+    "AMD",
+    "GOOGL",
+    "MSFT",
+    "NVDA",
+)
+
+AGENT_VERSION = "1.0.0"
