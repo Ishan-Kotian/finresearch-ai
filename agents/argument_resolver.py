@@ -1,0 +1,421 @@
+import re
+
+from datetime import date
+from typing import Any
+
+from pydantic import BaseModel, Field
+
+from agents.financial_intent import (
+    FinancialIntentRouter,
+)
+
+from research.entities import extract_tickers
+
+from financial.metric_registry import (
+    get_metric,
+)
+
+
+METRIC_ALIASES = {
+
+    "revenue": [
+        "revenue",
+        "sales",
+        "total revenue",
+    ],
+
+    "gross_profit": [
+        "gross profit",
+    ],
+
+    "operating_income": [
+        "operating income",
+        "operating profit",
+    ],
+
+    "net_income": [
+        "net income",
+        "net profit",
+    ],
+
+    "eps_diluted": [
+        "diluted eps",
+        "diluted earnings per share",
+    ],
+
+    "rd_expense": [
+        "research and development",
+        "r&d expense",
+        "r&d spending",
+    ],
+
+    "operating_cash_flow": [
+        "operating cash flow",
+        "cash flow from operations",
+    ],
+
+    "capital_expenditure": [
+        "capital expenditure",
+        "capital expenditures",
+        "capex",
+    ],
+
+    "cash_equivalents": [
+        "cash and cash equivalents",
+        "cash equivalents",
+    ],
+
+    "total_assets": [
+        "total assets",
+    ],
+
+    "total_liabilities": [
+        "total liabilities",
+    ],
+
+    "shareholders_equity": [
+        "shareholders equity",
+        "stockholders equity",
+    ],
+
+    "gross_margin": [
+        "gross margin",
+    ],
+
+    "operating_margin": [
+        "operating margin",
+    ],
+
+    "net_profit_margin": [
+        "net profit margin",
+        "net margin",
+    ],
+
+    "free_cash_flow": [
+        "free cash flow",
+        "fcf",
+    ],
+
+    "rd_intensity": [
+        "research intensity",
+        "r&d intensity",
+    ],
+
+    "return_on_assets": [
+        "return on assets",
+        "roa",
+    ],
+
+    "return_on_equity": [
+        "return on equity",
+        "roe",
+    ],
+}
+
+
+class ResolvedFinancialCall(BaseModel):
+
+    resolved: bool = False
+
+    tool_name: str | None = None
+
+    arguments: dict[str, Any] = Field(
+        default_factory=dict
+    )
+
+    warnings: list[str] = Field(
+        default_factory=list
+    )
+
+
+def extract_metrics(question):
+
+    text = question.lower()
+
+    matches = []
+
+    for metric, aliases in METRIC_ALIASES.items():
+
+        for alias in aliases:
+
+            if re.search(
+                r"(?<!\w)"
+                + re.escape(alias)
+                + r"(?!\w)",
+                text,
+            ):
+
+                matches.append(metric)
+
+                break
+
+    return sorted(set(matches))
+
+
+def extract_comparison(question):
+
+    text = question.lower()
+
+    yoy = bool(re.search(
+
+        r"\b(?:yoy|year[- ]over[- ]year)\b",
+
+        text,
+    ))
+
+    qoq = bool(re.search(
+
+        r"\b(?:qoq|quarter[- ]over[- ]quarter)\b",
+
+        text,
+    ))
+
+    if yoy and not qoq:
+
+        return "yoy"
+
+    if qoq and not yoy:
+
+        return "qoq"
+
+    return None
+
+
+class FinancialArgumentResolver:
+
+    def __init__(self, registry):
+
+        self.registry = registry
+
+        self.router = FinancialIntentRouter()
+
+    @staticmethod
+    def unresolved(reason):
+
+        return ResolvedFinancialCall(
+            warnings=[reason]
+        )
+
+    def resolve(self, request):
+
+        question = request.question
+
+        plan = self.router.route(question)
+
+        if len(plan.selected_tools) != 1:
+
+            return self.unresolved(
+                "Financial operation is ambiguous"
+            )
+
+        # Avoid direct execution of obvious compound requests.
+
+        if re.search(
+            r"\b(?:also|then|additionally|as well as)\b|;",
+            question.lower(),
+        ):
+
+            return self.unresolved(
+                "Compound research request"
+            )
+
+        tool = plan.selected_tools[0]
+
+        if tool not in self.registry.tools:
+
+            return self.unresolved(
+                "Requested tool is unavailable"
+            )
+
+        explicit = list(
+            dict.fromkeys(request.tickers)
+        )
+
+        inferred = list(
+            dict.fromkeys(
+                extract_tickers(question)
+            )
+        )
+
+        if explicit and set(inferred) - set(explicit):
+
+            return self.unresolved(
+                "Conflicting company scope"
+            )
+
+        if explicit and inferred and (
+            set(explicit) != set(inferred)
+        ):
+
+            return self.unresolved(
+                "Company coverage is ambiguous"
+            )
+
+        tickers = explicit or inferred
+
+        if not tickers:
+
+            return self.unresolved(
+                "Missing company scope"
+            )
+
+        definition = self.registry.tools[tool]
+
+        schema = definition.input_schema
+
+        fields = schema.model_fields
+
+        # Trusted application parameters.
+        # Never generated by the language model.
+
+        arguments = {
+
+            "as_of": request.as_of.isoformat(),
+
+            "policy": "latest_available",
+        }
+
+        if "tickers" in fields:
+
+            if len(tickers) < 2:
+
+                return self.unresolved(
+                    "Comparison requires multiple companies"
+                )
+
+            arguments["tickers"] = tickers
+
+        elif "ticker" in fields:
+
+            if len(tickers) != 1:
+
+                return self.unresolved(
+                    "Single-company operation is ambiguous"
+                )
+
+            arguments["ticker"] = tickers[0]
+
+        if "metric" in fields:
+
+            metrics = extract_metrics(question)
+
+            if len(metrics) != 1:
+
+                return self.unresolved(
+                    "Financial metric is ambiguous"
+                )
+
+            arguments["metric"] = metrics[0]
+
+        if "fiscal_year" in fields:
+
+            if len(plan.fiscal_years) != 1:
+
+                return self.unresolved(
+                    "Exactly one fiscal year is required"
+                )
+
+            arguments["fiscal_year"] = (
+                plan.fiscal_years[0]
+            )
+
+        if "quarter" in fields:
+
+            if len(plan.quarters) == 1:
+
+                arguments["quarter"] = (
+                    plan.quarters[0]
+                )
+
+            elif len(plan.quarters) > 1:
+
+                return self.unresolved(
+                    "Multiple quarters requested"
+                )
+
+            elif fields["quarter"].is_required():
+
+                return self.unresolved(
+                    "Quarter must be specified"
+                )
+
+        if "comparison" in fields:
+
+            comparison = extract_comparison(
+                question
+            )
+
+            if comparison is None:
+
+                return self.unresolved(
+                    "Specify YoY or QoQ comparison"
+                )
+
+            arguments["comparison"] = comparison
+
+        if "end_date" in fields:
+
+            dates = re.findall(
+                r"\b\d{4}-\d{2}-\d{2}\b",
+                question,
+            )
+
+            if len(dates) != 2:
+
+                return self.unresolved(
+                    "Exact reporting dates are required"
+                )
+
+            try:
+
+                start = date.fromisoformat(
+                    dates[0]
+                )
+
+                end = date.fromisoformat(
+                    dates[1]
+                )
+
+            except ValueError:
+
+                return self.unresolved(
+                    "Invalid reporting date"
+                )
+
+            if start > end or end > request.as_of:
+
+                return self.unresolved(
+                    "Reporting period violates date constraints"
+                )
+
+            arguments["start_date"] = (
+                start.isoformat()
+            )
+
+            arguments["end_date"] = (
+                end.isoformat()
+            )
+
+        try:
+
+            validated = schema.model_validate(
+                arguments
+            )
+
+        except (ValueError, KeyError, TypeError) as exc:
+
+            return self.unresolved(
+                "Argument validation failed: "
+                + type(exc).__name__
+            )
+
+        return ResolvedFinancialCall(
+
+            resolved=True,
+
+            tool_name=tool,
+
+            arguments=validated.model_dump(
+                mode="json"
+            ),
+        )
