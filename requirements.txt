@@ -21,3 +21,5 @@ faiss-cpu>=1.9,<2
 
 # Sparse and hybrid retrieval
 rank-bm25>=0.2.2,<0.3streamlit
+
+pandas-market-calendars==5.7.1
