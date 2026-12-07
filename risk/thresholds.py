@@ -238,3 +238,70 @@ def assess_metric(name, value):
         "severity": severity.value,
         "policy_version": threshold.version,
     }
+
+
+ADDITIONAL_FINANCIAL_THRESHOLDS = {
+
+    "current_ratio": RiskThreshold(
+        name="current_ratio",
+        category=RiskCategory.LIQUIDITY,
+        direction=RiskDirection.LOWER_IS_WORSE,
+        moderate=1.5,
+        high=1.0,
+        critical=0.5,
+        minimum=0.0,
+    ),
+
+    "cash_ratio": RiskThreshold(
+        name="cash_ratio",
+        category=RiskCategory.LIQUIDITY,
+        direction=RiskDirection.LOWER_IS_WORSE,
+        moderate=0.8,
+        high=0.4,
+        critical=0.2,
+        minimum=0.0,
+    ),
+
+    "equity_to_assets": RiskThreshold(
+        name="equity_to_assets",
+        category=RiskCategory.SOLVENCY,
+        direction=RiskDirection.LOWER_IS_WORSE,
+        moderate=0.40,
+        high=0.20,
+        critical=0.0,
+        maximum=1.0,
+    ),
+
+    "net_profit_margin": RiskThreshold(
+        name="net_profit_margin",
+        category=RiskCategory.PROFITABILITY,
+        direction=RiskDirection.LOWER_IS_WORSE,
+        moderate=0.15,
+        high=0.05,
+        critical=0.0,
+    ),
+
+    "operating_cash_flow_margin": RiskThreshold(
+        name="operating_cash_flow_margin",
+        category=RiskCategory.CASH_FLOW,
+        direction=RiskDirection.LOWER_IS_WORSE,
+        moderate=0.15,
+        high=0.05,
+        critical=0.0,
+    ),
+
+    "net_income_growth": RiskThreshold(
+        name="net_income_growth",
+        category=RiskCategory.GROWTH,
+        direction=RiskDirection.LOWER_IS_WORSE,
+        moderate=0.10,
+        high=0.0,
+        critical=-0.20,
+    ),
+}
+
+
+THRESHOLDS = MappingProxyType({
+    **THRESHOLDS,
+    **ADDITIONAL_FINANCIAL_THRESHOLDS,
+})

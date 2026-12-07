@@ -134,7 +134,7 @@ def test_unassessed_not_ranked():
 
 def test_registry_size():
 
-    assert len(THRESHOLDS) == 8
+    assert len(THRESHOLDS) == 14
 
 
 def test_registry_immutable():
