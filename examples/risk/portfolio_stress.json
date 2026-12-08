@@ -1,0 +1,21 @@
+{
+  "question": "Stress test a technology equity portfolio.",
+  "intent": "portfolio_stress",
+  "tickers": ["NVDA", "MSFT", "AAPL", "GOOGL", "AMD"],
+  "as_of": "2026-11-04",
+  "portfolio_value": "100000",
+  "weights": {
+    "NVDA": "0.30",
+    "MSFT": "0.25",
+    "AAPL": "0.20",
+    "GOOGL": "0.15",
+    "AMD": "0.10"
+  },
+  "shocks": {
+    "NVDA": "-0.40",
+    "MSFT": "-0.20",
+    "AAPL": "-0.15",
+    "GOOGL": "-0.25",
+    "AMD": "-0.45"
+  }
+}

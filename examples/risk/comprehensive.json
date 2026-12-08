@@ -1,0 +1,10 @@
+{
+  "question": "Assess the financial, market and business risks of NVIDIA.",
+  "intent": "comprehensive",
+  "tickers": ["NVDA"],
+  "as_of": "2026-11-04",
+  "start_date": "2024-01-01",
+  "end_date": "2026-11-04",
+  "fiscal_year": 2025,
+  "include_qualitative": true
+}

@@ -1,0 +1,12 @@
+{
+  "question": "Simulate a revenue and operating margin shock for NVIDIA.",
+  "intent": "financial_stress",
+  "tickers": ["NVDA"],
+  "as_of": "2026-11-04",
+  "fiscal_year": 2025,
+  "assumptions": {
+    "name": "technology_selloff",
+    "revenue_shock": "-0.20",
+    "margin_shock_bps": -500
+  }
+}

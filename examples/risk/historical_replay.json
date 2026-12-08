@@ -1,0 +1,16 @@
+{
+  "question": "Replay the 2022 market performance of a technology portfolio.",
+  "intent": "historical_replay",
+  "tickers": ["NVDA", "MSFT", "AAPL", "GOOGL", "AMD"],
+  "as_of": "2026-11-04",
+  "start_date": "2022-01-01",
+  "end_date": "2022-12-31",
+  "portfolio_value": "100000",
+  "weights": {
+    "NVDA": "0.30",
+    "MSFT": "0.25",
+    "AAPL": "0.20",
+    "GOOGL": "0.15",
+    "AMD": "0.10"
+  }
+}
