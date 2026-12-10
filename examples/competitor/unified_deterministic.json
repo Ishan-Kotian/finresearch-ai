@@ -1,0 +1,32 @@
+{
+  "question": "Compare NVIDIA and AMD financial and market performance.",
+  "target": "NVDA",
+  "peers": [
+    "AMD"
+  ],
+  "as_of": "2026-11-04",
+  "financial": {
+    "tickers": [
+      "NVDA",
+      "AMD"
+    ],
+    "fiscal_year": 2025,
+    "as_of": "2026-11-04",
+    "metrics": [
+      "revenue",
+      "operating_margin",
+      "net_profit_margin",
+      "revenue_growth"
+    ]
+  },
+  "market": {
+    "target": "NVDA",
+    "peers": [
+      "AMD"
+    ],
+    "start_date": "2025-01-01",
+    "end_date": "2025-12-31",
+    "as_of": "2026-11-04",
+    "include_history": false
+  }
+}
