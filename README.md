@@ -468,7 +468,7 @@ finresearch-ai/
 - [x] Phase 7a — Streamlit research page
 - [x] Phase 7b — FastAPI service
 - [ ] Phase 8 — MLflow, Langfuse and evaluation observability
-- [ ] Phase 9a — Automated tests on GitHub Actions (workflow added, waiting for its first run)
+- [x] Phase 9a — Automated tests and Docker build on GitHub Actions
 - [x] Phase 9b — Docker
 - [x] Phase 9c — Hosted demo with SEC financial figures
 - [ ] Phase 10 — Load testing, caching and scaling
