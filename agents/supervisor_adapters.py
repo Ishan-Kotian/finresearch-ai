@@ -3,7 +3,7 @@
 import logging
 import time
 from datetime import date
-from decimal import Decimal, InvalidOperation
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from functools import lru_cache
 from pathlib import Path
 
@@ -94,7 +94,11 @@ def format_amount(value, unit):
             (Decimal("1e6"), "million"),
         ):
             if size >= limit:
-                return f"{sign}${size / limit:,.2f} {name}"
+                # Halves round up, as filings and readers expect.
+                shown = (size / limit).quantize(
+                    Decimal("0.01"), rounding=ROUND_HALF_UP
+                )
+                return f"{sign}${shown:,.2f} {name}"
         return f"{sign}${size:,.0f}"
     return f"{value:,.4f}".rstrip("0").rstrip(".")
 

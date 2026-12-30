@@ -32,7 +32,7 @@ The goal is to make financial evidence easier to find, compare and check. It doe
 | Evaluation questions | 50 |
 | Pooled evidence judgments required | 1,000 |
 | Figures correct in finished reports | 25 of 26 on the first scored run, 26 of 26 after one fix ([details](#finished-reports)) |
-| Automated tests | 2,569 collected on a fresh checkout without the datasets: 2,337 passed, 232 skipped (two files that download a tokenizer were not run) |
+| Automated tests | 2,574 collected on a fresh checkout without the datasets: 2,342 passed, 232 skipped (two files that download a tokenizer were not run) |
 | Local LLM generation | 25.439 tokens/sec |
 
 ## Architecture

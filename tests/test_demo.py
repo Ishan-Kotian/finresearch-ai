@@ -63,6 +63,15 @@ def test_history_stops_at_the_cutoff(client):
     assert values["gross_margin"]["value"] == pytest.approx(0.6)
 
 
+def test_first_year_has_figures_but_no_growth(client):
+    """Only FY2023 was public, so growth has nothing to compare with."""
+    reply = ask(client, "What was AMD's revenue?", as_of="2024-06-30")
+    assert reply.status_code == 200
+    rows = [item["row"] for item in reply.json()["result"]["rows"]]
+    assert "revenue" in rows
+    assert "revenue_growth" not in rows
+
+
 def figure(ticker, value, text):
     return {"ticker": ticker, "value": value, "text": text}
 
@@ -115,7 +124,19 @@ def test_other_questions_get_a_message_and_no_report(client, question):
 
 def test_bad_input_is_refused(client):
     assert ask(client, "x" * 301).status_code == 422
-    assert ask(client, "AMD revenue", as_of="2999-01-01").status_code == 422
+
+
+@pytest.mark.parametrize("day", ["2022-07-31", "2999-01-01"])
+def test_dates_outside_the_limits_are_refused(client, day):
+    reply = ask(client, "What was AMD's revenue?", as_of=day)
+    assert reply.status_code == 422
+    assert reply.json()["detail"] == (
+        "Pick a date from August 1, 2022 to today."
+    )
+
+
+def test_page_and_server_share_the_earliest_date():
+    assert f'min="{server.EARLIEST}"' in server.PAGE.read_text()
 
 
 def test_a_fault_is_not_cached(client, monkeypatch):
@@ -202,3 +223,11 @@ def test_settings_load_on_a_read_only_disk(monkeypatch):
 
     monkeypatch.setattr(Path, "mkdir", refuse)
     make_directory(Path("data/bronze"))
+
+
+def test_half_a_cent_rounds_up():
+    from decimal import Decimal
+
+    from agents.supervisor_adapters import format_amount
+
+    assert format_amount(Decimal(25_785_000_000), "USD") == "$25.79 billion"

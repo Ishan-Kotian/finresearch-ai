@@ -99,7 +99,7 @@ footer p{margin:0 0 8px;max-width:80ch}
 <form id="form">
 <div><label for="question">Ask about Apple, AMD, Alphabet, Microsoft or NVIDIA</label>
 <input id="question" name="question" maxlength="300" minlength="3" required autocomplete="off"></div>
-<div><label for="as_of">Only filings public by</label><input id="as_of" name="as_of" type="date"></div>
+<div><label for="as_of">Only filings public by</label><input id="as_of" name="as_of" type="date" min="2022-08-01" title="From August 1, 2022 to today"></div>
 <button id="go">Research</button>
 </form>
 <div class="try" id="try"></div>
@@ -201,6 +201,8 @@ function message(text, note = "") {
 }
 
 async function ask() {
+  // Shows the browser's own message for a date outside the limits.
+  if (!$("form").reportValidity()) return;
   const turn = ++latest;
   const question = $("question").value.trim();
   const query = new URLSearchParams({question});
@@ -380,6 +382,8 @@ $("try").append(...EXAMPLES.map(text => {
   button.addEventListener("click", () => { $("question").value = text; ask(); });
   return button;
 }));
+// The server's day, which is UTC.
+$("as_of").max = new Date().toISOString().slice(0, 10);
 const resize = new ResizeObserver(trend);
 resize.observe($("trend").parentElement);
 $("question").value = new URLSearchParams(location.search).get("q")?.slice(0, 300) || EXAMPLES[0];

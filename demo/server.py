@@ -26,6 +26,9 @@ logger = logging.getLogger(__name__)
 
 PAGE = Path(__file__).with_name("index.html")
 MAX_QUESTION = 300
+# From this date, comparing any of the five companies has a prior year to
+# work out growth from. Checked on the real data.
+EARLIEST = date(2022, 8, 1)
 NOT_HERE = {
     AgentName.MARKET: "share prices",
     AgentName.RISK: "risk",
@@ -80,7 +83,12 @@ def answer(question, as_of):
         SupervisorRequest(question=question, as_of=as_of)
     )
     broken = {TaskStatus.FAILED, TaskStatus.UNAVAILABLE}
-    if any(item.status in broken for item in response.outcomes):
+    # A specialist that ran reports its own status. "Unavailable" then only
+    # means a figure was not public yet, such as growth for the first year.
+    if any(
+        item.status in broken and not item.agent_status
+        for item in response.outcomes
+    ):
         # Raising keeps a fault on our side out of the caches.
         raise RuntimeError("The financial specialist could not run")
     if not response.findings:
@@ -124,8 +132,12 @@ def create_app():
     ):
         """Answer one question, using only filings public by `as_of`."""
         today = date.today()
-        if as_of and as_of > today:
-            raise HTTPException(422, "The cutoff date can't be in the future")
+        if as_of and not EARLIEST <= as_of <= today:
+            raise HTTPException(
+                422,
+                f"Pick a date from {EARLIEST:%B} {EARLIEST.day}, "
+                f"{EARLIEST.year} to today.",
+            )
         try:
             result = answer(" ".join(question.split()), as_of or today)
         except Exception as error:
