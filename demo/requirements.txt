@@ -1,0 +1,13 @@
+# The public demo only. No model or search libraries.
+fastapi>=0.115,<1
+langchain-core==1.9.0
+langchain-ollama==1.2.0  # imported, never called
+langgraph==1.2.25
+markdown-it-py>=3,<5
+numpy>=1.26,<3
+pandas>=2.2,<3
+pandas-market-calendars==5.7.1
+pyarrow>=18,<25
+pydantic>=2.7,<3
+python-dotenv>=1.0,<2
+requests>=2.32,<3

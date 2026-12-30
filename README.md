@@ -32,7 +32,7 @@ The goal is to make financial evidence easier to find, compare and check. It doe
 | Evaluation questions | 50 |
 | Pooled evidence judgments required | 1,000 |
 | Figures correct in finished reports | 25 of 26 on the first scored run, 26 of 26 after one fix ([details](#finished-reports)) |
-| Automated tests | 2,552 collected on a fresh checkout without the datasets: 2,320 passed, 232 skipped (two files that download a tokenizer were not run) |
+| Automated tests | 2,563 collected on a fresh checkout without the datasets: 2,331 passed, 232 skipped (two files that download a tokenizer were not run) |
 | Local LLM generation | 25.439 tokens/sec |
 
 ## Architecture
@@ -313,6 +313,17 @@ This starts the API at `http://127.0.0.1:8000/docs` and the web page at `http://
 
 The containers run as a normal user with a read-only file system, and both ports are reachable only from your computer.
 
+### Public demo
+
+`demo/` is a small public version. It runs the financial specialist on SEC data and needs no language model. It leaves out share prices, because Yahoo's data may not be republished, along with risk, peers, news and filing text.
+
+```bash
+python -m demo.build                                    # writes build/finresearch-demo
+cd build/finresearch-demo && npx vercel --prod
+```
+
+For a free static Hugging Face Space with the same page, run `python -m demo.build --api https://your-project.vercel.app` and upload the two files in `build/space`.
+
 <details open>
 <summary><b>Build the financial retrieval pipeline</b></summary>
 
@@ -423,6 +434,7 @@ finresearch-ai/
 ├── rag/             # Parsing, chunking, retrieval, reranking
 ├── evaluation/      # Retrieval and judge evaluation
 ├── benchmarks/      # Latency and quality benchmarks
+├── demo/            # Public demo for Vercel and Hugging Face
 ├── databricks/      # Medallion notebooks
 ├── pipelines/       # SEC and market data ingestion
 ├── llm/, prompts/   # Local model client and prompts

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>FinResearch AI</title>
+<link rel="icon" href="data:,">
+<meta name="description" content="Ask about the financials of Apple, AMD, Alphabet, Microsoft or NVIDIA. Every figure links to its SEC filing.">
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color-scheme:light;background:#fff;color:#14211e;font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif}
+header{background:#00463c;color:#fff;padding:clamp(28px,5vw,56px) max(5vw,16px)}
+.in{max-width:900px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0 0 12px}
+header p{margin:0 0 24px;max-width:60ch;color:#e6f5c8}
+form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+label{display:block;font-size:14px;margin-bottom:4px}
+input,button{font:inherit;min-height:48px;border-radius:6px;border:0;padding:0 14px}
+input{width:100%;background:#fff;color:#14211e}
+.date{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.date label{margin:0}.date input{width:auto;min-height:44px}
+.go{align-self:end;background:#ff6f59;color:#2b0b05;font-weight:700;padding:0 24px;cursor:pointer}
+.go:disabled{opacity:.6;cursor:wait}
+:focus-visible{outline:3px solid #e6f5c8;outline-offset:2px}
+main :focus-visible,footer :focus-visible{outline-color:#00463c}
+.try{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.try button{background:transparent;color:#fff;border:1px solid #7fa8a0;min-height:44px;font-size:15px;text-align:left;cursor:pointer;padding:6px 14px}
+.try button:hover{background:#0b5a4e}
+main{padding:24px max(5vw,16px);min-height:220px}
+#status{margin:0;max-width:70ch}
+iframe{display:block;width:100%;border:0}
+footer{background:#f0f5ec;padding:28px max(5vw,16px);font-size:15px}
+footer p{max-width:75ch;margin:0 0 10px}
+a{color:#00594c}
+@media(max-width:560px){form{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header><div class="in">
+<h1>FinResearch AI</h1>
+<p>Ask about the financials of Apple, AMD, Alphabet, Microsoft or NVIDIA. Every figure links to the SEC filing it came from.</p>
+<form id="form">
+<div><label for="question">Question</label>
+<input id="question" name="question" maxlength="300" minlength="3" required autocomplete="off" value="How did AMD and NVIDIA differ in gross margin?"></div>
+<button class="go" id="go">Research</button>
+<div class="date"><label for="as_of">Only use filings public by (optional)</label><input id="as_of" name="as_of" type="date"></div>
+</form>
+<div class="try" id="try" aria-label="Example questions"></div>
+</div></header>
+<main><div class="in">
+<p id="status" role="status">Press Research, or pick one of the examples.</p>
+<iframe id="report" title="Research report" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" hidden></iframe>
+</div></main>
+<footer><div class="in">
+<p>This demo runs one of the project's six specialists, on SEC data only. Figures are calculated in Python. Prices, risk, peers, news and filing text are in the <a href="https://github.com/Ishan-Kotian/finresearch-ai" target="_blank" rel="noopener">full project on GitHub</a>.</p>
+<p>For research and education. This is not investment advice, and it can contain errors. Check the linked filings.</p>
+</div></footer>
+<script>
+{
+// Filled in by demo/build.py for the Hugging Face copy. Empty means this site.
+const API = "";
+const $ = id => document.getElementById(id);
+const examples = [
+  "How did AMD and NVIDIA differ in gross margin?",
+  "What was Alphabet's gross margin in FY2025?",
+  "Compare Apple and Microsoft FY2025 net income",
+  "Should I buy NVIDIA stock?",
+];
+let latest = 0;
+
+function say(text) { $("status").textContent = text; $("status").hidden = !text; }
+
+async function ask() {
+  const turn = ++latest;
+  const query = new URLSearchParams({question: $("question").value});
+  if ($("as_of").value) query.set("as_of", $("as_of").value);
+  $("go").disabled = true;
+  $("report").hidden = true;
+  say("Reading the filings. The first question can take a few seconds longer.");
+  try {
+    const reply = await fetch(`${API}/api/research?${query}`);
+    const body = await reply.json().catch(() => ({}));
+    if (turn !== latest) return;
+    if (!reply.ok) {
+      say(typeof body.detail === "string" ? body.detail : "That question could not be read. Check it and try again.");
+    } else if (body.report) {
+      say("");
+      $("report").srcdoc = body.report;
+      $("report").hidden = false;
+    } else {
+      say(body.message || "No figures were found for that question.");
+    }
+  } catch {
+    if (turn === latest) say("The server could not be reached. Try again in a minute.");
+  } finally {
+    if (turn === latest) $("go").disabled = false;
+  }
+}
+
+function fit() {
+  const page = $("report").contentDocument;
+  if (!page || !page.body || $("report").hidden) return;
+  $("report").style.height = "0";
+  $("report").style.height = `${page.documentElement.scrollHeight + 24}px`;
+}
+
+$("report").addEventListener("load", () => {
+  const page = $("report").contentDocument;
+  if (!page) return;
+  const style = page.createElement("style");
+  style.textContent = "body{margin:0 auto;padding:0 0 24px;max-width:900px}table{display:block;overflow-x:auto}a{color:#00594c}";
+  page.head.append(style);
+  for (const link of page.querySelectorAll("a[href]")) { link.target = "_blank"; link.rel = "noopener"; }
+  fit();
+});
+addEventListener("resize", fit);
+$("form").addEventListener("submit", event => { event.preventDefault(); ask(); });
+for (const text of examples) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = text;
+  button.addEventListener("click", () => { $("question").value = text; ask(); });
+  $("try").append(button);
+}
+}
+</script>
+</body>
+</html>

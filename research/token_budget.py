@@ -2,8 +2,6 @@ from threading import RLock
 
 from pydantic import BaseModel, Field
 
-from transformers import AutoTokenizer
-
 from config.settings import (
     RESEARCH_TOKENIZER_NAME,
     RESEARCH_CONTEXT_WINDOW,
@@ -50,6 +48,9 @@ class FinancialTokenCounter:
         with self._lock:
 
             if self._tokenizer is None:
+
+                # Loaded here so figure-only questions don't need it.
+                from transformers import AutoTokenizer
 
                 self._tokenizer = (
                     AutoTokenizer.from_pretrained(
