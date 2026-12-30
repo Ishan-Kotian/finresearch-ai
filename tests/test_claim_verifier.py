@@ -106,6 +106,18 @@ def test_conflicting():
     assert status == VerificationStatus.CONFLICTING
 
 
+def test_weaker_citation_does_not_veto_support():
+
+    status, support, _ = classify_claim([
+        evidence("E001", prediction(0.98, 0.02, 0.0)),
+        evidence("E004", prediction(0.74, 0.26, 0.0)),
+    ])
+
+    assert status == VerificationStatus.SUPPORTED
+
+    assert support == ["E001"]
+
+
 def test_truncated_evidence():
 
     status, _, _ = classify_claim([

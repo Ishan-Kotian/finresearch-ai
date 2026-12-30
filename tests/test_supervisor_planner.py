@@ -170,6 +170,45 @@ def test_named_fiscal_year_warns_when_months_differ(real_planner):
     assert "different months" in plan.assumptions[0]
 
 
+def sec_questions(planner, question, **fields):
+    plan = planner.plan(make(question, **fields))
+    return [t.question for t in plan.tasks if t.agent == S], plan
+
+
+def test_vague_filing_question_becomes_specific(planner):
+    questions, plan = sec_questions(
+        planner, "What are NVDA's biggest risks?", mode="deep"
+    )
+    assert questions == [
+        "What risks related to supplier concentration and manufacturing "
+        "capacity does NVDA disclose?",
+        "What risks related to export controls does NVDA disclose?",
+    ]
+    assert any("Searched filings" in item for item in plan.assumptions)
+
+
+def test_specific_filing_question_is_kept(planner):
+    question = "What does NVIDIA say about export controls in its 10-K?"
+    questions, plan = sec_questions(planner, question)
+    assert questions == [question]
+    assert plan.assumptions == []
+
+
+def test_named_topic_is_asked_for_each_company(planner):
+    questions, _ = sec_questions(
+        planner, "Compare AMD and NVDA supply chain disclosures"
+    )
+    assert len(questions) == 2
+    assert all("supplier concentration" in item for item in questions)
+
+
+def test_many_companies_get_one_filing_topic_each(planner):
+    questions, _ = sec_questions(
+        planner, "Compare risks", tickers=ALL_COMPANIES, mode="deep"
+    )
+    assert len(questions) == 5
+
+
 def test_unused_assumptions_are_not_reported(planner):
     plan = planner.plan(make("Compare NVDA and AMD FY2025 revenue"))
     assert plan.assumptions == []

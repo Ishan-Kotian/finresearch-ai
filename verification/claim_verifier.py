@@ -8,8 +8,9 @@ from config.settings import (
     NLI_VERIFICATION_VERSION,
 )
 
+from verification.aggregation_policy import aggregate_evidence
+
 from verification.schemas import (
-    VerificationStatus,
     EvidenceVerification,
     ClaimVerification,
     VerificationReport,
@@ -21,66 +22,22 @@ def classify_claim(
     entailment_threshold=NLI_ENTAILMENT_THRESHOLD,
     contradiction_threshold=NLI_CONTRADICTION_THRESHOLD,
 ):
+    """One supporting passage is enough if none contradicts the claim.
 
-    supporting = []
+    Weaker citations are not listed as supporting, so later steps drop them.
+    """
 
-    contradicting = []
+    decision = aggregate_evidence(
+        evidence_results,
+        entailment_threshold=entailment_threshold,
+        contradiction_threshold=contradiction_threshold,
+    )
 
-    uncertain = False
-
-    for result in evidence_results:
-
-        prediction = result.prediction
-
-        if prediction.truncated:
-
-            uncertain = True
-
-            continue
-
-        if (
-            prediction.entailment
-            >= entailment_threshold
-        ):
-
-            supporting.append(
-                result.evidence_id
-            )
-
-        elif (
-            prediction.contradiction
-            >= contradiction_threshold
-        ):
-
-            contradicting.append(
-                result.evidence_id
-            )
-
-        elif prediction.neutral < 0.80:
-
-            uncertain = True
-
-    if supporting and contradicting:
-
-        status = VerificationStatus.CONFLICTING
-
-    elif contradicting:
-
-        status = VerificationStatus.CONTRADICTED
-
-    elif supporting and not uncertain:
-
-        status = VerificationStatus.SUPPORTED
-
-    elif uncertain:
-
-        status = VerificationStatus.UNCERTAIN
-
-    else:
-
-        status = VerificationStatus.UNSUPPORTED
-
-    return status, supporting, contradicting
+    return (
+        decision.status,
+        decision.supporting_evidence_ids,
+        decision.contradicting_evidence_ids,
+    )
 
 
 class FinancialClaimVerifier:

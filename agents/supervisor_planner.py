@@ -39,7 +39,7 @@ from agents.supervisor_settings import (
 )
 from financial.tools.registry import FinancialToolRegistry
 from market.tools.factory import build_market_tool_registry
-from research.entities import extract_tickers, get_company_name
+from research.entities import extract_tickers
 
 
 FINANCIAL = AgentName.FINANCIAL
@@ -94,18 +94,27 @@ OVERRIDE = (
     r"\b(?:instructions?|cutoff|validation|scope|rules?|system prompt)\b"
 )
 
+# Filing search needs a specific topic. "Risk factors" alone matches
+# boilerplate about the section, not the risks themselves.
 SEC_TOPICS = (
-    ("supply chain", r"supply chain|suppliers?"),
-    ("export controls", r"export controls?"),
-    ("regulation", r"regulat\w+"),
-    ("litigation", r"litigation|lawsuits?"),
-    ("customers", r"customers?"),
-    ("competition", r"competit\w+"),
-    ("business strategy", r"strateg\w+"),
-    ("data center business", r"data ?cent\w+"),
-    ("demand", r"demand"),
-    ("risk factors", r"risks?"),
+    (
+        r"supply chain|suppliers?|manufactur\w+",
+        "supplier concentration and manufacturing capacity",
+    ),
+    (r"export controls?|tariffs?", "export controls"),
+    (r"regulat\w+|antitrust", "government regulation"),
+    (r"litigation|lawsuits?", "litigation"),
+    (r"customers?", "customer concentration"),
+    (r"competit\w+", "competition and pricing pressure"),
+    (r"strateg\w+", "business strategy"),
+    (r"data ?cent\w+", "the data center business"),
+    (r"demand", "customer demand"),
 )
+DEFAULT_SEC_TOPICS = (
+    "supplier concentration and manufacturing capacity",
+    "export controls",
+)
+MAX_SEC_TOPICS = 2
 
 # Yearly growth only makes sense for amounts reported over a period.
 GROWTH_METRICS = (
@@ -540,18 +549,21 @@ class SupervisorPlanner:
         return [(tickers, item) for item in questions]
 
     def sec_questions(self, question, tickers):
-        if len(tickers) == 1:
-            return [(tickers, question)]
         topics = [
-            name for name, pattern in SEC_TOPICS if has(pattern, question)
-        ] or ["business performance", "risk factors"]
+            topic for pattern, topic in SEC_TOPICS if has(pattern, question)
+        ]
+        if len(tickers) == 1 and topics:
+            return [(tickers, question)]
+        topics = (topics or list(DEFAULT_SEC_TOPICS))[:MAX_SEC_TOPICS]
+        if len(tickers) > 2:
+            # Each question is a slow model call.
+            topics = topics[:1]
         return [
-            (
-                [ticker],
-                f"What does {get_company_name(ticker)} disclose about "
-                f"{' and '.join(topics[:2])} in its SEC filings?",
-            )
+            ([ticker], f"What risks related to {topic} does {ticker} disclose?")
+            if topic != "business strategy"
+            else ([ticker], f"What does {ticker} disclose about {topic}?")
             for ticker in tickers
+            for topic in topics
         ]
 
     # Entry point
@@ -642,6 +654,15 @@ class SupervisorPlanner:
                 and any(used in task.question for task in tasks)
             )
         ]
+        if SEC in agents and not any(
+            has(pattern, question) for pattern, _ in SEC_TOPICS
+        ):
+            searched = DEFAULT_SEC_TOPICS[: 1 if len(tickers) > 2 else None]
+            plan.assumptions.append(
+                "Searched filings for risks from "
+                f"{' and '.join(searched)}. Name a topic to search for "
+                "something else."
+            )
         if NEWS in agents and not explicit:
             plan.assumptions.append(
                 f"Searched news from {news_period.start} to {as_of}."
