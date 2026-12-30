@@ -7,6 +7,8 @@
 
 ![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white) ![PyTorch](https://img.shields.io/badge/PyTorch-MPS-EE4C2C?logo=pytorch&logoColor=white) ![FAISS](https://img.shields.io/badge/FAISS-Vector_Search-0467DF) ![Ollama](https://img.shields.io/badge/Ollama-Qwen3_8B-black) [![Tests](https://github.com/Ishan-Kotian/finresearch-ai/actions/workflows/tests.yml/badge.svg)](https://github.com/Ishan-Kotian/finresearch-ai/actions/workflows/tests.yml) ![Status](https://img.shields.io/badge/Status-Active_development-orange)
 
+**[Try the live demo](https://finresearch-demo.vercel.app)** (also on [Hugging Face](https://huggingface.co/spaces/IshanKotian/finresearch-ai))
+
 [Overview](#overview) • [Architecture](#architecture) • [Benchmarks](#benchmarks) • [Quick start](#quick-start) • [Evaluation](#evaluation) • [Roadmap](#roadmap)
 
 </div>
@@ -315,7 +317,7 @@ The containers run as a normal user with a read-only file system, and both ports
 
 ### Public demo
 
-`demo/` is a small public version. It runs the financial specialist on SEC data and needs no language model. It leaves out share prices, because Yahoo's data may not be republished, along with risk, peers, news and filing text.
+Live at [finresearch-demo.vercel.app](https://finresearch-demo.vercel.app). `demo/` is a small public version. It runs the financial specialist on SEC data and needs no language model. It leaves out share prices, because Yahoo's data may not be republished, along with risk, peers, news and filing text.
 
 ```bash
 python -m demo.build                                    # writes build/finresearch-demo
@@ -468,7 +470,7 @@ finresearch-ai/
 - [ ] Phase 8 — MLflow, Langfuse and evaluation observability
 - [ ] Phase 9a — Automated tests on GitHub Actions (workflow added, waiting for its first run)
 - [x] Phase 9b — Docker
-- [ ] Phase 9c — Hosted demo
+- [x] Phase 9c — Hosted demo with SEC financial figures
 - [ ] Phase 10 — Load testing, caching and scaling
 
 ## Data sources and responsible use

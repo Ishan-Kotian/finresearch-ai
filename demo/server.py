@@ -17,7 +17,12 @@ from fastapi.responses import HTMLResponse
 from agents.data_coverage import LocalDataCoverage
 from agents.graphs.supervisor import ResearchSupervisor
 from agents.schemas import AgentName
-from agents.supervisor_planner import PlanningError, SupervisorPlanner
+from agents.supervisor_planner import (
+    ADVICE,
+    PlanningError,
+    SupervisorPlanner,
+    has,
+)
 from agents.supervisor_schemas import SupervisorRequest, TaskStatus
 from demo.view import build_history, build_view
 
@@ -42,7 +47,16 @@ class DemoPlanner(SupervisorPlanner):
 
     def plan(self, request):
         self.left_out = []
-        plan = super().plan(request)
+        try:
+            plan = super().plan(request)
+        except PlanningError as error:
+            if has(ADVICE, request.question):
+                # The usual reply suggests topics this demo leaves out.
+                raise PlanningError(
+                    "I can't forecast or give buy or sell advice. Try asking "
+                    "about revenue, margins, profit, cash flow or debt."
+                ) from error
+            raise
         if self.left_out:
             plan.warnings.append(
                 "This demo covers SEC financial figures only. It did not "

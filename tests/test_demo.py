@@ -119,7 +119,7 @@ def test_growth_questions_lead_with_growth():
 def test_other_questions_get_a_message_and_no_report(client, question):
     body = ask(client, question).json()
     assert body["result"] is None
-    assert body["message"]
+    assert "Try asking about revenue" in body["message"]
 
 
 def test_bad_input_is_refused(client):
