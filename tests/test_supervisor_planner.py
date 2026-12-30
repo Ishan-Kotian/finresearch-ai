@@ -89,7 +89,7 @@ def test_question_period_is_kept(planner):
 
 def test_plain_year_covers_fiscal_and_calendar_year(planner):
     plan = planner.plan(make("How was AMD doing in 2024?"))
-    assert plan.fiscal_year == 2024
+    assert plan.fiscal_years == {"AMD": 2024}
     assert plan.market_period.start == date(2024, 1, 1)
     assert plan.market_period.end == date(2024, 12, 31)
 
@@ -98,7 +98,76 @@ def test_cutoff_limits_the_default_fiscal_year(planner):
     plan = planner.plan(
         make("AMD revenue", as_of=date(2025, 6, 30))
     )
-    assert plan.fiscal_year == 2024
+    assert plan.fiscal_years == {"AMD": 2024}
+
+
+class RealCalendars:
+    """Year ends as the companies actually report them."""
+
+    ENDS = {
+        "AMD": {2024: date(2024, 12, 28), 2025: date(2025, 12, 27)},
+        "NVDA": {
+            2024: date(2024, 1, 28),
+            2025: date(2025, 1, 26),
+            2026: date(2026, 1, 25),
+        },
+        "MSFT": {
+            2024: date(2024, 6, 30),
+            2025: date(2025, 6, 30),
+            2026: date(2026, 6, 30),
+        },
+        "AAPL": {2024: date(2024, 9, 28), 2025: date(2025, 9, 27)},
+        "GOOGL": {2024: date(2024, 12, 31), 2025: date(2025, 12, 31)},
+    }
+
+    def fiscal_year_ends(self, tickers, as_of):
+        return {ticker: self.ENDS[ticker] for ticker in tickers}
+
+    def latest_price_date(self, tickers, as_of):
+        return date(2026, 11, 27)
+
+
+@pytest.fixture(scope="module")
+def real_planner():
+    return SupervisorPlanner(coverage=RealCalendars())
+
+
+LATE_2026 = date(2026, 12, 30)
+
+
+@pytest.mark.parametrize(
+    "question,years",
+    [
+        ("NVDA revenue", {"NVDA": 2026}),
+        ("Compare AMD and NVDA revenue", {"AMD": 2025, "NVDA": 2026}),
+        ("Compare GOOGL and MSFT revenue", {"GOOGL": 2025, "MSFT": 2025}),
+        ("How was NVDA doing in 2025?", {"NVDA": 2026}),
+        ("How was MSFT doing in 2025?", {"MSFT": 2025}),
+        ("Compare AMD and NVDA FY2025 revenue", {"AMD": 2025, "NVDA": 2025}),
+    ],
+)
+def test_companies_are_matched_by_year_end(real_planner, question, years):
+    plan = real_planner.plan(make(question, as_of=LATE_2026))
+    assert plan.fiscal_years == years
+
+
+def test_different_year_numbers_reach_every_task(real_planner):
+    question = "How did AMD and NVDA differ in gross margin and risk?"
+    plan = real_planner.plan(make(question, as_of=LATE_2026))
+    text = " | ".join(task.question for task in plan.tasks)
+    assert "NVDA FY2026 financial statement" in text
+    assert "AMD financial risk for FY2025" in text
+    assert "NVDA financial risk for FY2026" in text
+    assert "NVDA FY2025" not in text
+    assert "ended 2026-01-25" in plan.assumptions[0]
+    assert "double-check" in plan.warnings[0]
+
+
+def test_named_fiscal_year_warns_when_months_differ(real_planner):
+    plan = real_planner.plan(
+        make("Compare AMD and NVDA FY2025 revenue", as_of=LATE_2026)
+    )
+    assert "different months" in plan.assumptions[0]
 
 
 def test_unused_assumptions_are_not_reported(planner):

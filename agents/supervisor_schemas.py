@@ -54,7 +54,8 @@ class SupervisorTask(BaseModel):
 
 class SupervisorPlan(BaseModel):
     tasks: list[SupervisorTask] = Field(default_factory=list)
-    fiscal_year: int | None = None
+    # Can differ by company: NVDA FY2026 and AMD FY2025 end a month apart.
+    fiscal_years: dict[str, int] = Field(default_factory=dict)
     market_period: ResearchPeriod | None = None
     assumptions: list[str] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)

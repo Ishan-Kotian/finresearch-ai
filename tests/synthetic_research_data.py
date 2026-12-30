@@ -151,9 +151,13 @@ def build_prices(end="2026-03-20"):
 class SyntheticCoverage:
     """Matches the synthetic facts and prices above."""
 
-    def latest_fiscal_year(self, tickers, as_of):
-        years = [year for year in GROWTH if date(year + 1, 2, 15) <= as_of]
-        return max(years) if years else None
+    def fiscal_year_ends(self, tickers, as_of):
+        years = {
+            year: date(year, 12, 31)
+            for year in GROWTH
+            if date(year + 1, 2, 15) <= as_of
+        }
+        return {ticker: dict(years) for ticker in tickers} if years else {}
 
     def latest_price_date(self, tickers, as_of):
         return min(as_of, date(2026, 3, 20))

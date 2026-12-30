@@ -34,6 +34,7 @@ from agents.supervisor_settings import (
     DEFAULT_DISCLOSURE_WINDOW_DAYS,
     DEFAULT_MARKET_WINDOW_DAYS,
     DEFAULT_NEWS_WINDOW_DAYS,
+    FISCAL_YEAR_GAP_WARNING_DAYS,
     SUPERVISOR_MAX_TASKS,
 )
 from financial.tools.registry import FinancialToolRegistry
@@ -257,50 +258,110 @@ class SupervisorPlanner:
             )
         return None
 
+    @staticmethod
+    def describe_years(years, ends):
+        return ", ".join(
+            f"{ticker} FY{year}"
+            + (
+                f" (ended {ends[ticker][year]})"
+                if year in ends.get(ticker, {})
+                else ""
+            )
+            for ticker, year in years.items()
+        )
+
+    def resolve_fiscal_years(self, question, tickers, as_of, period):
+        """Pick a fiscal year per company. Return (years, notes).
+
+        Fiscal year numbers do not line up across companies: NVDA FY2025
+        ended in January 2025 and AMD FY2025 in December 2025. Unless the
+        question names a fiscal year, companies are matched by the date
+        their year ended.
+        """
+        ends = self.coverage.fiscal_year_ends(tickers, as_of)
+        named = self.explicit_fiscal_year(question)
+
+        if named is not None:
+            if named > as_of.year:
+                raise PlanningError(
+                    f"FY{named} is after the cutoff date {as_of}."
+                )
+            years = dict.fromkeys(tickers, named)
+            dates = [
+                ends[ticker][named]
+                for ticker in tickers
+                if named in ends.get(ticker, {})
+            ]
+            if dates and (max(dates) - min(dates)).days > (
+                FISCAL_YEAR_GAP_WARNING_DAYS
+            ):
+                return years, [
+                    (
+                        None,
+                        f"FY{named} covers different months at each company: "
+                        f"{self.describe_years(years, ends)}. Leave out the "
+                        "fiscal year to compare years that line up.",
+                    )
+                ]
+            return years, []
+
+        calendar_year = None
+        if (
+            period
+            and (period.start.month, period.start.day) == (1, 1)
+            and period.start.year == period.end.year
+            and period.start.year < as_of.year
+        ):
+            calendar_year = period.start.year
+
+        missing = [ticker for ticker in tickers if not ends.get(ticker)]
+        if missing:
+            year = calendar_year or as_of.year - 1
+            return dict.fromkeys(tickers, year), [
+                (
+                    "FY",
+                    f"Used fiscal year {year}. Filed years could not be read "
+                    f"from local data for {', '.join(missing)}.",
+                )
+            ]
+
+        if calendar_year:
+            target = date(calendar_year, 12, 31)
+        else:
+            # The company with the oldest latest year sets the period.
+            target = min(max(ends[ticker].values()) for ticker in tickers)
+        # June year ends sit halfway between two Decembers. Aiming a month
+        # early settles those on the year that had already ended.
+        target -= timedelta(days=30)
+
+        years = {
+            ticker: min(
+                ends[ticker],
+                key=lambda year: abs(ends[ticker][year] - target),
+            )
+            for ticker in tickers
+        }
+        described = self.describe_years(years, ends)
+        if calendar_year:
+            note = f"For {calendar_year}, used the closest fiscal years: "
+        elif len(tickers) > 1:
+            note = "Used the latest fiscal years that line up: "
+        else:
+            note = "Used the latest fiscal year filed by the cutoff date: "
+        return years, [("FY", f"{note}{described}.")]
+
     def resolve_periods(self, question, tickers, as_of, plan, agents):
         """Set the plan's periods. Return the period the question named and
-        notes on assumed periods, keyed by the text that shows their use.
+        notes on assumptions. Each note is paired with the text that shows
+        a task relies on it, or None if it always applies.
         """
-        notes = {}
+        notes = []
         explicit = self.explicit_period(question, as_of)
-        fiscal_year = self.explicit_fiscal_year(question)
 
-        if fiscal_year is not None and fiscal_year > as_of.year:
-            raise PlanningError(
-                f"FY{fiscal_year} is after the cutoff date {as_of}."
+        if {FINANCIAL, RISK, COMPETITOR} & set(agents):
+            plan.fiscal_years, notes = self.resolve_fiscal_years(
+                question, tickers, as_of, explicit
             )
-
-        if fiscal_year is None and {FINANCIAL, RISK, COMPETITOR} & set(agents):
-            calendar_year = (
-                explicit.start.year
-                if explicit
-                and (explicit.start.month, explicit.start.day) == (1, 1)
-                and explicit.start.year == explicit.end.year
-                and explicit.start.year < as_of.year
-                else None
-            )
-            if calendar_year:
-                fiscal_year = calendar_year
-                notes[f"FY{fiscal_year}"] = (
-                    f"Read {calendar_year} as fiscal year {calendar_year} "
-                    "for company financials."
-                )
-            else:
-                fiscal_year = self.coverage.latest_fiscal_year(
-                    tickers, as_of
-                )
-                if fiscal_year is None:
-                    fiscal_year = as_of.year - 1
-                    notes[f"FY{fiscal_year}"] = (
-                        f"Used fiscal year {fiscal_year}. The latest filed "
-                        "year could not be read from local data."
-                    )
-                else:
-                    notes[f"FY{fiscal_year}"] = (
-                        f"Used fiscal year {fiscal_year}, the latest one "
-                        "filed by the cutoff date."
-                    )
-        plan.fiscal_year = fiscal_year
 
         if {MARKET, RISK, COMPETITOR} & set(agents):
             last_price = self.coverage.latest_price_date(tickers, as_of)
@@ -311,9 +372,12 @@ class SupervisorPlanner:
                 if last_price and explicit.start <= last_price < end:
                     end = last_price
                     if (explicit.end - last_price).days > 4:
-                        notes[f"to {end}"] = (
-                            f"Market figures stop at {last_price}, "
-                            "the last stored price."
+                        notes.append(
+                            (
+                                f"to {end}",
+                                f"Market figures stop at {last_price}, "
+                                "the last stored price.",
+                            )
                         )
                 plan.market_period = ResearchPeriod(
                     start=explicit.start, end=end
@@ -324,9 +388,12 @@ class SupervisorPlanner:
                     start=end - timedelta(days=DEFAULT_MARKET_WINDOW_DAYS - 1),
                     end=end,
                 )
-                notes[f"to {end}"] = (
-                    f"Used {plan.market_period.start} to {end} for market "
-                    "figures because the question names no dates."
+                notes.append(
+                    (
+                        f"to {end}",
+                        f"Used {plan.market_period.start} to {end} for "
+                        "market figures because the question names no dates.",
+                    )
                 )
         return explicit, notes
 
@@ -363,12 +430,12 @@ class SupervisorPlanner:
         return False
 
     def financial_questions(self, question, tickers, plan):
-        year = plan.fiscal_year
         metrics = extract_metrics(question)
         questions = []
         quarterly = has(r"quarter\w*|q[1-4]", question)
 
         for ticker in tickers:
+            year = plan.fiscal_years[ticker]
             if quarterly:
                 metric = next(
                     (item for item in metrics if item in GROWTH_METRICS),
@@ -414,30 +481,52 @@ class SupervisorPlanner:
     def risk_questions(self, question, tickers, plan, as_of, deep):
         period = f"from {plan.market_period.start} to {plan.market_period.end}"
         names = " and ".join(tickers)
-        financial = f"Assess {names} financial risk for FY{plan.fiscal_year}"
-        market = f"Assess {names} market risk {period}"
+        market = [(tickers, f"Assess {names} market risk {period}")]
+        # One request covers one fiscal year.
+        by_year = {}
+        for ticker in tickers:
+            by_year.setdefault(plan.fiscal_years[ticker], []).append(ticker)
+        financial = [
+            (
+                group,
+                f"Assess {' and '.join(group)} financial risk for FY{year}",
+            )
+            for year, group in by_year.items()
+        ]
 
         only_market = has(r"(?:market|volatility|tail)\s+risks?", question)
         only_financial = has(r"financial\s+risks?", question)
         if only_market != only_financial:
-            questions = [market if only_market else financial]
+            questions = market if only_market else financial
         else:
-            questions = [financial, market]
+            questions = financial + market
 
         if deep:
             start = as_of - timedelta(days=DEFAULT_DISCLOSURE_WINDOW_DAYS)
             questions.append(
-                f"Assess {names} business risk from {start} to {as_of}"
+                (
+                    tickers,
+                    f"Assess {names} business risk from {start} to {as_of}",
+                )
             )
-        return [(tickers, item) for item in questions]
+        return questions
 
     def competitor_questions(self, question, tickers, plan, agents, deep):
         names = " and ".join(tickers)
         questions = []
         if FINANCIAL in agents:
-            questions.append(
-                f"Compare {names} FY{plan.fiscal_year} {PEER_FINANCIALS}"
-            )
+            years = set(plan.fiscal_years.values())
+            if len(years) == 1:
+                questions.append(
+                    f"Compare {names} FY{years.pop()} {PEER_FINANCIALS}"
+                )
+            else:
+                plan.warnings.append(
+                    "The competitor analyst did not double-check the "
+                    "financials. It can only compare the same fiscal year "
+                    "number, and these companies' years are numbered "
+                    "differently."
+                )
         if MARKET in agents:
             questions.append(
                 f"Compare {names} stock returns from "
@@ -546,9 +635,12 @@ class SupervisorPlanner:
         # Report an assumed period only if a task relies on it.
         plan.assumptions = [
             note
-            for used, note in notes.items()
-            if used not in question
-            and any(used in task.question for task in tasks)
+            for used, note in notes
+            if used is None
+            or (
+                used not in question
+                and any(used in task.question for task in tasks)
+            )
         ]
         if NEWS in agents and not explicit:
             plan.assumptions.append(

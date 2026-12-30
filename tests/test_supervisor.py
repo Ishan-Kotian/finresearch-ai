@@ -117,7 +117,7 @@ def test_every_tool_reaches_the_report(supervisor, question, text):
 def test_nothing_after_the_cutoff_is_used(supervisor):
     cutoff = date(2025, 6, 30)
     response = ask(supervisor, "How is AMD doing?", as_of=cutoff)
-    assert response.plan.fiscal_year == 2024
+    assert response.plan.fiscal_years == {"AMD": 2024}
     assert response.evidence
     assert all(item.available_date <= cutoff for item in response.evidence)
 
@@ -304,9 +304,12 @@ def test_coverage_reads_stored_data(tmp_path):
     build_prices().to_parquet(prices)
     coverage = LocalDataCoverage(facts, prices)
     pair = ["AMD", "NVDA"]
-    assert coverage.latest_fiscal_year(pair, AS_OF) == 2025
-    assert coverage.latest_fiscal_year(pair, date(2025, 6, 30)) == 2024
-    assert coverage.latest_fiscal_year(["AAPL"], AS_OF) is None
+    ends = coverage.fiscal_year_ends(pair, AS_OF)
+    assert set(ends) == set(pair)
+    assert ends["AMD"][2025] == date(2025, 12, 31)
+    earlier = coverage.fiscal_year_ends(pair, date(2025, 6, 30))
+    assert max(earlier["AMD"]) == 2024
+    assert coverage.fiscal_year_ends(["AAPL"], AS_OF) == {}
     assert coverage.latest_price_date(pair, AS_OF) == date(2026, 3, 20)
     assert coverage.latest_price_date(["AAPL"], AS_OF) is None
 
@@ -314,5 +317,5 @@ def test_coverage_reads_stored_data(tmp_path):
 def test_coverage_without_data(tmp_path):
     missing = tmp_path / "missing.parquet"
     coverage = LocalDataCoverage(missing, missing)
-    assert coverage.latest_fiscal_year(["AMD"], AS_OF) is None
+    assert coverage.fiscal_year_ends(["AMD"], AS_OF) == {}
     assert coverage.latest_price_date(["AMD"], AS_OF) is None

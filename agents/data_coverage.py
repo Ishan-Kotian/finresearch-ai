@@ -21,8 +21,11 @@ class LocalDataCoverage:
         self._facts = None
         self._prices = None
 
-    def latest_fiscal_year(self, tickers, as_of: date) -> int | None:
-        """Latest fiscal year every company had filed by the cutoff."""
+    def fiscal_year_ends(self, tickers, as_of: date) -> dict:
+        """Year-end dates filed by the cutoff: {ticker: {year: date}}.
+
+        Companies without a filed year are left out.
+        """
         if self._facts is None:
             try:
                 facts = pd.read_parquet(
@@ -33,7 +36,7 @@ class LocalDataCoverage:
                     ],
                 )
             except FileNotFoundError:
-                return None
+                return {}
             facts["ticker"] = facts["ticker"].str.strip().str.upper()
             facts["filed_date"] = facts["filed_date"].map(parse_date)
             self._facts = facts
@@ -44,19 +47,15 @@ class LocalDataCoverage:
         )
         available = facts[filed & facts["ticker"].isin(tickers)]
         if available.empty:
-            return None
+            return {}
         try:
             calendar = FinancialFiscalCalendar(available)
         except ValueError:
-            return None
-
-        latest = []
-        for ticker in tickers:
-            years = calendar.get_available_years(ticker)
-            if not years:
-                return None
-            latest.append(years[-1])
-        return min(latest)
+            return {}
+        return {
+            ticker: {item.fiscal_year: item.end_date for item in years}
+            for ticker, years in calendar.boundaries.items()
+        }
 
     def latest_price_date(self, tickers, as_of: date) -> date | None:
         """Latest date with a price for every company by the cutoff."""

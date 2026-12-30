@@ -2,6 +2,9 @@ SUPERVISOR_VERSION = "1.0.0"
 
 # Used when the question names no period.
 DEFAULT_MARKET_WINDOW_DAYS = 365
+# Warn when "FY2025" ends this many days apart at two companies.
+FISCAL_YEAR_GAP_WARNING_DAYS = 100
+
 DEFAULT_NEWS_WINDOW_DAYS = 90
 
 # Long enough to include one annual report.
