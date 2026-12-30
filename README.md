@@ -224,7 +224,16 @@ python -m evaluation.report_eval            # run the questions and score
 python -m evaluation.report_eval claims     # collect filing claims to judge yes or no
 ```
 
-No accuracy figure is reported here until the scored run has been done and the answers spot-checked by a person.
+Results on December 30, 2026:
+
+| Run | Figures correct | Wrong | Missing | Questions refused or limited correctly |
+|---|---|---|---|---|
+| First scored run | 25 of 26 | 0 | 1 | 8 of 8 |
+| After one fix | 26 of 26 | 0 | 0 | 8 of 8 |
+
+The missing figure was Alphabet's gross margin. Alphabet files revenue and cost of revenue but no gross profit line, so gross profit is now calculated from those two. The fix was made after seeing the first result, so the second run is not an independent test.
+
+This covers financial figures only. Claims taken from filing text have not been scored. The project author checked five of the 26 answers (Q01, Q07, Q12, Q16 and Q19) against the filings, and all five matched.
 
 ## Quick start
 
