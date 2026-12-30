@@ -611,6 +611,13 @@ class SupervisorPlanner:
             start=as_of - timedelta(days=DEFAULT_NEWS_WINDOW_DAYS - 1),
             end=as_of,
         )
+        # Old filings can describe rules or suppliers that have changed.
+        filing_period = explicit or ResearchPeriod(
+            start=as_of - timedelta(days=DEFAULT_DISCLOSURE_WINDOW_DAYS),
+            end=as_of,
+        )
+        periods = {NEWS: news_period, SEC: filing_period}
+
         tasks = []
         for agent in agents:
             if agent == NEWS:
@@ -640,7 +647,7 @@ class SupervisorPlanner:
                         agent=agent,
                         question=text,
                         tickers=list(scope),
-                        period=news_period if agent == NEWS else None,
+                        period=periods.get(agent),
                     )
                 )
 
@@ -659,9 +666,12 @@ class SupervisorPlanner:
         ):
             searched = DEFAULT_SEC_TOPICS[: 1 if len(tickers) > 2 else None]
             plan.assumptions.append(
-                "Searched filings for risks from "
-                f"{' and '.join(searched)}. Name a topic to search for "
-                "something else."
+                f"Searched filings for these risks: {'; '.join(searched)}. "
+                "Name a topic to search for something else."
+            )
+        if SEC in agents and not explicit:
+            plan.assumptions.append(
+                f"Used filings from {filing_period.start} onward."
             )
         if NEWS in agents and not explicit:
             plan.assumptions.append(

@@ -191,7 +191,14 @@ def test_specific_filing_question_is_kept(planner):
     question = "What does NVIDIA say about export controls in its 10-K?"
     questions, plan = sec_questions(planner, question)
     assert questions == [question]
-    assert plan.assumptions == []
+    assert plan.assumptions == ["Used filings from 2025-02-24 onward."]
+
+
+def test_filing_search_skips_old_filings(planner):
+    plan = planner.plan(make("NVDA export controls"))
+    assert plan.tasks[0].period.start == date(2025, 2, 24)
+    plan = planner.plan(make("NVDA export controls in 2024"))
+    assert plan.tasks[0].period.start == date(2024, 1, 1)
 
 
 def test_named_topic_is_asked_for_each_company(planner):

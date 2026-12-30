@@ -905,7 +905,12 @@ def ask_competitor(agent, task, request):
 
 
 def ask_sec(agent, task, request):
-    return agent.research(SECResearchRequest(**_base(task, request)))
+    return agent.research(
+        SECResearchRequest(
+            **_base(task, request),
+            start_date=task.period.start if task.period else None,
+        )
+    )
 
 
 def ask_news(agent, task, request):

@@ -214,6 +214,42 @@ def test_news_titles_never_reach_the_model():
     assert title not in str(client.messages)
 
 
+def test_asked_measure_reaches_the_model_for_every_company():
+    # A real report once compared AMD's gross margin with NVDA's operating
+    # margin, because NVDA's gross margin had not been passed on.
+    many = [
+        finding(ticker=ticker, row=row, finding_id=f"{ticker}-{row}")
+        for ticker in ("AMD", "NVDA")
+        for row in [*(f"other_{i}" for i in range(20)), "gross_margin"]
+    ]
+    selected = select_findings(many, "Compare AMD and NVDA gross margin")
+    first = [item.finding_id for item in selected[:2]]
+    assert first == ["AMD-gross_margin", "NVDA-gross_margin"]
+
+
+def margin(ticker, row, finding_id):
+    return finding(
+        f"{ticker} {row}: 50.0%.", ticker=ticker, row=row,
+        finding_id=finding_id,
+    )
+
+
+@pytest.mark.parametrize(
+    "ids,kept", [(["A", "B"], 0), (["A", "C"], 1), (["A"], 1)]
+)
+def test_companies_are_compared_on_the_same_measure(ids, kept):
+    figures = [
+        margin("AMD", "gross_margin", "A"),
+        margin("NVDA", "operating_margin", "B"),
+        margin("NVDA", "gross_margin", "C"),
+    ]
+    sentences, problems = check_narrative(
+        narrative("Margins were 50.0%.", ids), figures
+    )
+    assert len(sentences) == kept
+    assert bool(problems) != bool(kept)
+
+
 def test_summary_input_covers_every_specialist():
     many = [finding(finding_id=f"F{i:03d}") for i in range(50)]
     risk = finding(agent=AgentName.RISK, finding_id="F099")

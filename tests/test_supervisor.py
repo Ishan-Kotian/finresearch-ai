@@ -226,6 +226,7 @@ class FakeSEC:
         self.status = status
 
     def research(self, request):
+        assert request.start_date == date(2025, 2, 24)
         ticker = request.tickers[0]
         return SECResearchResponse(
             request_id="x",

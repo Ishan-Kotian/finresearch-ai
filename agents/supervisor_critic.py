@@ -154,11 +154,22 @@ def numbers_in(text):
     return {item.replace(",", "") for item in found}
 
 
+def compares_unlike_measures(cited):
+    """True if a sentence cites one measure for one company and a
+    different one for another, such as gross against operating margin."""
+    measures = {}
+    for finding in cited:
+        if finding.row and finding.ticker:
+            measures.setdefault(finding.ticker, set()).add(finding.row)
+    return len({frozenset(rows) for rows in measures.values()}) > 1
+
+
 def check_narrative(narrative, findings):
     """Return (sentences that may be shown, problems with the others).
 
-    A sentence must cite real findings, and every number in it must
-    appear in the findings it cites.
+    A sentence must cite real findings, every number in it must appear in
+    the findings it cites, and companies must be compared on the same
+    measures.
     """
     known = {item.finding_id: item for item in findings}
     kept = []
@@ -180,6 +191,12 @@ def check_narrative(narrative, findings):
             problems.append(
                 f"Sentence {position} has numbers that are not in its "
                 "sources: " + ", ".join(sorted(extra))
+            )
+        if compares_unlike_measures(
+            [known[finding_id] for finding_id in sentence.finding_ids]
+        ):
+            problems.append(
+                f"Sentence {position} compares different measures"
             )
         if ADVICE_WORDS.search(sentence.text):
             problems.append(
