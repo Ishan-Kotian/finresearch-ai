@@ -33,6 +33,8 @@ METRIC_MAP = {
     "StockholdersEquity": "shareholders_equity",
     "NetCashProvidedByUsedInOperatingActivities": "operating_cash_flow",
     "PaymentsToAcquirePropertyPlantAndEquipment": "capital_expenditure",
+    # NVIDIA's cash flow statement combines property and intangible assets.
+    "PaymentsToAcquireProductiveAssets": "capital_expenditure",
     "EarningsPerShareDiluted": "eps_diluted",
     "ResearchAndDevelopmentExpense": "rd_expense",
     "CashAndCashEquivalentsAtCarryingValue": "cash_equivalents",
@@ -55,6 +57,45 @@ FACT_COLUMNS = [
     "frame",
     "source_url",
 ]
+
+
+# Used only for periods where the company did not report the preferred tag,
+# so one filing never supplies two values for the same metric.
+FALLBACK_CONCEPTS = {
+    "PaymentsToAcquireProductiveAssets":
+        "PaymentsToAcquirePropertyPlantAndEquipment",
+}
+
+
+def drop_covered_fallbacks(facts):
+    """Remove fallback facts for periods the preferred concept covers."""
+
+    for fallback, preferred in FALLBACK_CONCEPTS.items():
+
+        periods = ["start_date", "end_date"]
+
+        covered = set(
+            facts.loc[
+                facts["xbrl_concept"] == preferred, periods
+            ].itertuples(index=False, name=None)
+        )
+
+        in_covered_period = pd.Series(
+            [
+                period in covered
+                for period in facts[periods].itertuples(index=False, name=None)
+            ],
+            index=facts.index,
+            dtype=bool,
+        )
+
+        redundant = (
+            facts["xbrl_concept"] == fallback
+        ) & in_covered_period
+
+        facts = facts[~redundant]
+
+    return facts.reset_index(drop=True)
 
 
 def load_json(path):
@@ -128,7 +169,9 @@ def flatten_company_facts(ticker, cik, payload):
                     "source_url": source_url,
                 })
 
-    return pd.DataFrame(records, columns=FACT_COLUMNS)
+    return drop_covered_fallbacks(
+        pd.DataFrame(records, columns=FACT_COLUMNS)
+    )
 
 
 def prepare_financial_facts():

@@ -17,6 +17,8 @@ if ROOT not in sys.path:
 
 from agents.graphs.supervisor import ResearchSupervisor  # noqa: E402
 from agents.settings import AGENT_SUPPORTED_TICKERS  # noqa: E402
+from agents.supervisor_charts import render_svg  # noqa: E402
+from agents.supervisor_html import render_html  # noqa: E402
 from agents.supervisor_schemas import (  # noqa: E402
     SupervisorRequest,
     SupervisorStatus,
@@ -110,7 +112,7 @@ if response is not None:
         name = f"finresearch_{response.request.as_of}"
         buttons = st.columns([1, 1, 4])
         buttons[0].download_button(
-            "Download report", response.report, f"{name}.md", "text/markdown"
+            "Download report", render_html(response), f"{name}.html", "text/html"
         )
         buttons[1].download_button(
             "Download data",
@@ -118,6 +120,8 @@ if response is not None:
             f"{name}.json",
             "application/json",
         )
+        for chart in response.charts:
+            st.image(render_svg(chart))
         st.markdown(response.report)
         with st.expander("What each specialist did"):
             st.dataframe(

@@ -57,19 +57,37 @@ class LocalDataCoverage:
             for ticker, years in calendar.boundaries.items()
         }
 
-    def latest_price_date(self, tickers, as_of: date) -> date | None:
-        """Latest date with a price for every company by the cutoff."""
+    def load_prices(self):
         if self._prices is None:
             try:
                 prices = pd.read_parquet(
-                    self.prices_path, columns=["ticker", "date"]
+                    self.prices_path, columns=["ticker", "date", "adj_close"]
                 )
             except FileNotFoundError:
                 return None
             prices["date"] = pd.to_datetime(prices["date"])
             self._prices = prices
+        return self._prices
 
-        prices = self._prices
+    def price_history(self, tickers, start: date, end: date):
+        """Adjusted closes on dates every company has, or None."""
+        prices = self.load_prices()
+        if prices is None:
+            return None
+        prices = prices[
+            prices["ticker"].isin(tickers)
+            & prices["date"].between(pd.Timestamp(start), pd.Timestamp(end))
+        ]
+        table = prices.pivot(index="date", columns="ticker", values="adj_close")
+        if set(table.columns) != set(tickers):
+            return None
+        return table[list(tickers)].dropna()
+
+    def latest_price_date(self, tickers, as_of: date) -> date | None:
+        """Latest date with a price for every company by the cutoff."""
+        prices = self.load_prices()
+        if prices is None:
+            return None
         prices = prices[
             prices["ticker"].isin(tickers)
             & (prices["date"] <= pd.Timestamp(as_of))

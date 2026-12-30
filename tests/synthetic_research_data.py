@@ -159,6 +159,14 @@ class SyntheticCoverage:
         }
         return {ticker: dict(years) for ticker in tickers} if years else {}
 
+    def price_history(self, tickers, start, end):
+        prices = build_prices()
+        prices = prices[
+            prices["date"].between(pd.Timestamp(start), pd.Timestamp(end))
+        ]
+        table = prices.pivot(index="date", columns="ticker", values="close")
+        return table[list(tickers)]
+
     def latest_price_date(self, tickers, as_of):
         return min(as_of, date(2026, 3, 20))
 

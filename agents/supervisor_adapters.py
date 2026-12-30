@@ -198,6 +198,8 @@ def _statement(out, data):
             _filing_keys(out, [item.get("source")]),
         )
 
+    _implied_liabilities(out, ticker, end, data["balance_sheet"])
+
     for item in data["derived_metrics"]:
         value, unit = normalize(to_decimal(item.get("value")), item["unit"])
         if value is None:
@@ -210,6 +212,27 @@ def _statement(out, data):
             end,
             _filing_keys(out, item.get("sources")),
         )
+
+
+def _implied_liabilities(out, ticker, end, balance_sheet):
+    """AMD files no total. Assets minus equity gives the same amount."""
+    items = {item["metric"]: item for item in balance_sheet}
+    if to_decimal(items["total_liabilities"].get("value")) is not None:
+        return
+    assets, equity = items["total_assets"], items["shareholders_equity"]
+    if assets.get("value") is None or equity.get("value") is None:
+        return
+    value = to_decimal(assets["value"]) - to_decimal(equity["value"])
+    text = format_amount(value, "USD")
+    out.add(
+        f"{ticker} total liabilities: {text}, worked out as total assets "
+        f"minus shareholders equity (fiscal year ended {end}).",
+        _filing_keys(out, [assets.get("source"), equity.get("source")]),
+        ticker=ticker,
+        period_end=end,
+        row="total_liabilities",
+        cell=f"{text} (assets minus equity)",
+    )
 
 
 def _annual_growth(out, data):

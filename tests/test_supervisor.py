@@ -3,6 +3,7 @@
 from datetime import date, datetime, timezone
 from types import SimpleNamespace
 
+import pandas as pd
 import pytest
 from synthetic_research_data import AS_OF, SyntheticCoverage, build_team
 
@@ -13,6 +14,7 @@ from agents.research import save_response
 from agents.schemas import AgentName
 from agents.sec_schemas import SECResearchResponse, SECResearchSource
 from agents.supervisor_adapters import SpecialistTeam
+from agents.supervisor_html import render_html
 from agents.supervisor_planner import SupervisorPlanner
 from agents.supervisor_report import escape, safe_url
 from agents.supervisor_schemas import (
@@ -315,10 +317,51 @@ def test_events_are_reported_once_in_order(supervisor):
 
 
 def test_report_files_are_saved(supervisor, tmp_path):
-    response = ask(supervisor, "AMD revenue")
-    markdown, data = save_response(response, tmp_path)
-    assert markdown.read_text(encoding="utf-8") == response.report
+    response = ask(supervisor, "How are AMD and NVDA doing?")
+    assert [chart.name for chart in response.charts] == [
+        "margins", "revenue_growth", "share_prices",
+    ]
+    page, markdown, data = save_response(response, tmp_path)
+
+    html = page.read_text(encoding="utf-8")
+    assert html.count("<svg") == 3
+    assert "HERE" not in html
+    assert "<table>" in html
+
+    text = markdown.read_text(encoding="utf-8")
+    for chart in response.charts:
+        image = next(tmp_path.glob(f"*_{chart.name}.svg"))
+        assert f"]({image.name})" in text
     assert '"findings"' in data.read_text(encoding="utf-8")
+
+
+def test_html_report_escapes_headlines(supervisor):
+    page = render_html(ask(supervisor, "Any recent news on NVDA?"))
+    assert "<b>Big" not in page
+    assert "&lt;b&gt;Big" in page
+
+
+def test_chart_problem_keeps_the_report(planner, supervisor, monkeypatch):
+    def broken(*_):
+        raise ValueError
+
+    monkeypatch.setattr(planner.coverage, "price_history", broken)
+    response = ask(supervisor, "How is AMD doing?")
+    assert response.charts == []
+    assert response.status == SupervisorStatus.COMPLETE
+
+
+def test_missing_total_liabilities_are_worked_out(planner, tmp_path):
+    team = build_team(tmp_path, {"SEC 8-K": news_records})
+    store = team.agents[AgentName.FINANCIAL].registry.handlers.store
+    store.facts = store.facts[store.facts["metric"] != "total_liabilities"]
+    response = ask(
+        ResearchSupervisor(planner=planner, team=team), "AMD balance sheet"
+    )
+    item = next(i for i in response.findings if i.row == "total_liabilities")
+    # Synthetic AMD: 2,000 of assets less 1,100 of equity, in millions.
+    assert item.cell == "$900.00 million (assets minus equity)"
+    assert item.evidence_ids
 
 
 def test_coverage_reads_stored_data(tmp_path):
@@ -336,6 +379,10 @@ def test_coverage_reads_stored_data(tmp_path):
     assert max(earlier["AMD"]) == 2024
     assert coverage.fiscal_year_ends(["AAPL"], AS_OF) == {}
     assert coverage.latest_price_date(pair, AS_OF) == date(2026, 3, 20)
+    history = coverage.price_history(pair, date(2026, 1, 1), AS_OF)
+    assert list(history.columns) == pair
+    assert history.index.min() >= pd.Timestamp(2026, 1, 1)
+    assert coverage.price_history(["AAPL"], AS_OF, AS_OF) is None
     assert coverage.latest_price_date(["AAPL"], AS_OF) is None
 
 

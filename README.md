@@ -47,7 +47,7 @@ flowchart TD
     P --> N[News analyst]
     P --> S[SEC researcher]
     F & M & K & O & N & S --> V[Critic]
-    V --> R[Cited report: Markdown and JSON]
+    V --> R[Cited report with charts: HTML, Markdown and JSON]
     V -.-> L[Optional summary by local model]
     L -.->|numbers and citations checked| R
 ```
@@ -57,7 +57,7 @@ flowchart TD
 | Planner | Picks specialists and writes questions their resolvers accept. States any period it assumed. Rules only. | `agents/supervisor_planner.py` |
 | Specialists | Five existing agents plus news. One failing does not stop the others. | `agents/nodes/`, `agents/supervisor_adapters.py` |
 | Critic | Checks sources, companies, dates and conflicting figures. | `agents/supervisor_critic.py` |
-| Report | Renders tables, gaps, rejected findings and sources. | `agents/supervisor_report.py` |
+| Report | Renders tables, charts, gaps, rejected findings and sources. | `agents/supervisor_report.py`, `agents/supervisor_charts.py` |
 | Graph | Runs the steps, with a time budget and a trace. | `agents/graphs/supervisor.py` |
 
 The SEC researcher uses this retrieval pipeline:
@@ -250,7 +250,7 @@ python -m streamlit run apps/research.py --server.address 127.0.0.1
 | `--mode deep` | Also read SEC filings with the local model |
 | `--summarize` | Add a short summary written by the local model |
 
-Reports are saved to `data/agents/reports/` as Markdown and JSON. The default mode needs no language model unless the question asks about filings.
+Reports are saved to `data/agents/reports/` as one HTML file with charts, plus Markdown and JSON. To get a PDF, open the HTML file in a browser and print it. The default mode needs no language model unless the question asks about filings.
 
 <details open>
 <summary><b>Build the financial retrieval pipeline</b></summary>

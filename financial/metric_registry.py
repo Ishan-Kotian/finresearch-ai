@@ -145,10 +145,14 @@ METRIC_REGISTRY = {
     "capital_expenditure": define(
         "capital_expenditure",
         "Capital Expenditure",
-        "Cash payments to acquire property, plant and equipment.",
+        "Cash payments to acquire property, plant and equipment. "
+        "Some companies report these together with intangible assets.",
         CF,
         DURATION,
-        ["PaymentsToAcquirePropertyPlantAndEquipment"],
+        [
+            "PaymentsToAcquirePropertyPlantAndEquipment",
+            "PaymentsToAcquireProductiveAssets",
+        ],
         [
             "capex",
             "capital expenditure",

@@ -6,6 +6,7 @@ from uuid import uuid4
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from agents.schemas import AgentName, AgentResearchRequest
+from agents.supervisor_charts import Chart
 from agents.supervisor_settings import SUPERVISOR_VERSION
 
 
@@ -137,6 +138,7 @@ class SupervisorResponse(BaseModel):
     rejected: list[RejectedFinding] = Field(default_factory=list)
     narrative: list[NarrativeSentence] = Field(default_factory=list)
     narrative_note: str = ""
+    charts: list[Chart] = Field(default_factory=list)
     report: str = ""
     limitations: list[str] = Field(default_factory=list)
     trace: list[str] = Field(default_factory=list)

@@ -1,5 +1,6 @@
 """LangGraph supervisor: plan, run specialists, check, report."""
 
+import logging
 import operator
 import time
 from typing import Annotated, TypedDict
@@ -8,6 +9,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import Send
 
 from agents.supervisor_adapters import SpecialistTeam
+from agents.supervisor_charts import build_charts
 from agents.supervisor_critic import review
 from agents.supervisor_narrative import write_narrative
 from agents.supervisor_planner import PlanningError, SupervisorPlanner
@@ -30,6 +32,9 @@ from agents.supervisor_settings import (
     SUPERVISOR_MAX_CONCURRENCY,
     SUPERVISOR_TIME_BUDGET_SECONDS,
 )
+
+
+logger = logging.getLogger(__name__)
 
 
 class SupervisorState(TypedDict, total=False):
@@ -211,6 +216,22 @@ class ResearchSupervisor:
             return SupervisorStatus.COMPLETE
         return SupervisorStatus.PARTIAL
 
+    def charts(self, state):
+        request = state["request"]
+        try:
+            return build_charts(
+                state["findings"],
+                state["evidence"],
+                request.tickers,
+                state["plan"],
+                self.planner.coverage,
+                request.as_of,
+            )
+        except Exception:
+            # A chart problem must not cost the reader the report.
+            logger.exception("Charts could not be built")
+            return []
+
     def research(self, request, on_event=None) -> SupervisorResponse:
         """Run one question. `on_event` receives each trace line live."""
         started = time.monotonic()
@@ -248,6 +269,7 @@ class ResearchSupervisor:
             outcomes=outcomes,
             findings=findings,
             evidence=state.get("evidence", []),
+            charts=self.charts(state) if findings else [],
             rejected=state.get("rejected", []),
             narrative=state.get("narrative", []),
             narrative_note=state.get("narrative_note", ""),

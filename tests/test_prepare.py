@@ -77,3 +77,49 @@ def test_unsupported_form():
     )
 
     assert df.empty
+
+
+def capital_spending(*rows):
+
+    concepts = {}
+
+    for concept, end, value in rows:
+
+        concepts.setdefault(
+            concept, {"units": {"USD": []}}
+        )["units"]["USD"].append({
+            "start": f"{end[:4]}-01-01",
+            "end": end,
+            "val": value,
+            "form": "10-K",
+            "filed": "2026-02-01",
+            "accn": "0000000000-26-000001",
+        })
+
+    return flatten_company_facts(
+        "TEST", "0000000000", {"facts": {"us-gaap": concepts}}
+    )
+
+
+def test_combined_capital_spending_tag_is_used():
+
+    df = capital_spending(
+        ("PaymentsToAcquireProductiveAssets", "2025-12-31", 6042)
+    )
+
+    assert df["metric"].tolist() == ["capital_expenditure"]
+    assert df["value"].tolist() == [6042]
+
+
+def test_preferred_capital_spending_tag_wins_for_its_period():
+
+    plain = "PaymentsToAcquirePropertyPlantAndEquipment"
+    combined = "PaymentsToAcquireProductiveAssets"
+
+    df = capital_spending(
+        (plain, "2025-12-31", 10),
+        (combined, "2025-12-31", 12),
+        (combined, "2024-12-31", 9),
+    )
+
+    assert sorted(df["value"]) == [9, 10]

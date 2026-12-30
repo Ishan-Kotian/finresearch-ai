@@ -115,7 +115,8 @@ def render_table(findings, question):
     return lines
 
 
-def render_report(response):
+def render_report(response, chart_blocks=()):
+    """`chart_blocks` are Markdown lines to place in a Charts section."""
     request = response.request
     lines = [
         f"# {escape(request.question)}",
@@ -148,6 +149,11 @@ def render_report(response):
         lines += ["## How the question was read", ""]
         lines += [f"- {escape(item)}" for item in response.plan.assumptions]
         lines.append("")
+
+    if chart_blocks:
+        lines += ["## Charts", ""]
+        for block in chart_blocks:
+            lines += [block, ""]
 
     for agent, title in SECTIONS:
         findings = [item for item in response.findings if item.agent == agent]
