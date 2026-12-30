@@ -129,3 +129,15 @@ def test_space_page_calls_the_given_address(tmp_path):
     assert "sdk: static" in (folder / "README.md").read_text()
     with pytest.raises(SystemExit):
         build.build_space(tmp_path, 'https://a.app";alert(1)//')
+
+
+def test_settings_load_on_a_read_only_disk(monkeypatch):
+    from pathlib import Path
+
+    from config.settings import make_directory
+
+    def refuse(*args, **kwargs):
+        raise OSError(30, "Read-only file system")
+
+    monkeypatch.setattr(Path, "mkdir", refuse)
+    make_directory(Path("data/bronze"))

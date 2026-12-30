@@ -42,6 +42,14 @@ COMPANIES = {
     "AMD": "0000002488",
 }
 
+def make_directory(directory):
+    """Hosts such as Vercel have a read-only disk and only read data."""
+    try:
+        directory.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        pass
+
+
 # Create required directories
 for directory in [
     SEC_DIR,
@@ -49,7 +57,7 @@ for directory in [
     MARKET_DIR,
     STAGING_DIR,
 ]:
-    directory.mkdir(parents=True, exist_ok=True)
+    make_directory(directory)
 
 
 # ----------------------------------------
@@ -72,7 +80,7 @@ for directory in [
     CHUNKS_DIR,
     VECTORSTORE_DIR,
 ]:
-    directory.mkdir(parents=True, exist_ok=True)
+    make_directory(directory)
 
 # ==========================================
 # EMBEDDING MODEL CONFIGURATION
