@@ -179,8 +179,9 @@ def test_starts_the_way_claude_starts_it(tmp_path):
     assert "clarification_required" in json.dumps(answer.structured_content)
 
 
-def test_folder_does_not_hide_the_mcp_package():
-    import mcp
-
+def test_no_project_folder_hides_the_mcp_package():
+    # The virtual environment may sit inside the project, so check for a
+    # clashing name instead of where the package was loaded from.
     root = Path(__file__).resolve().parents[1]
-    assert root not in Path(mcp.__file__).resolve().parents
+    assert not (root / "mcp").exists()
+    assert not (root / "mcp.py").exists()
