@@ -40,7 +40,7 @@ def select_findings(findings, limit=NARRATIVE_MAX_FINDINGS):
 
 
 def write_narrative(question, findings, client):
-    """Return (sentences, note). The note says why there is no summary."""
+    """Return (sentences, note). The note says what was left out and why."""
     selected = select_findings(findings)
     if not selected:
         return [], "No findings were available to summarize."
@@ -68,7 +68,14 @@ def write_narrative(question, findings, client):
             f"({type(error).__name__})."
         )
 
-    problems = check_narrative(narrative, selected)
-    if problems:
-        return [], "The summary was withheld. " + "; ".join(problems) + "."
-    return narrative.sentences, ""
+    kept, problems = check_narrative(narrative, selected)
+    if not problems:
+        return kept, ""
+    reasons = "; ".join(problems) + "."
+    if not kept:
+        return [], f"The summary was withheld. {reasons}"
+    return kept, (
+        f"{len(narrative.sentences) - len(kept)} of "
+        f"{len(narrative.sentences)} summary sentences failed the check "
+        f"and were left out. {reasons}"
+    )

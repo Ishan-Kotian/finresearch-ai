@@ -28,7 +28,7 @@ AGENT_LABELS = {
 
 STATUS_LABELS = {
     TaskStatus.NO_EVIDENCE: "found no usable evidence",
-    TaskStatus.UNAVAILABLE: "could not run because data is missing",
+    TaskStatus.UNAVAILABLE: "returned nothing usable",
     TaskStatus.BLOCKED: "was stopped by a safety check",
     TaskStatus.FAILED: "failed",
     TaskStatus.SKIPPED: "was skipped",
@@ -141,7 +141,7 @@ def render_report(response):
             "was not.",
             "",
         ]
-    elif response.narrative_note:
+    if response.narrative_note:
         lines += [escape(response.narrative_note), ""]
 
     if response.plan.assumptions:

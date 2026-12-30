@@ -1,3 +1,4 @@
+import argparse
 import json
 import time
 
@@ -10,6 +11,7 @@ from research.rag_engine import FinancialRAGEngine
 from verification.nli_engine import FinancialNLIEngine
 from verification.financial_nli_adapter import FinancialNLIAdapter
 from verification.claim_verifier import FinancialClaimVerifier
+from verification.window_verifier import FinancialWindowVerifier
 from verification.numeric_verifier import FinancialNumericVerifier
 from verification.combined_verifier import CombinedFinancialVerifier
 from verification.strict_verifier import StrictFinancialVerifier
@@ -29,7 +31,16 @@ OUTPUT_PATH = Path(
 )
 
 
-def main():
+def main(argv=None):
+
+    parser = argparse.ArgumentParser(
+        description="Show why each generated filing claim passed or failed."
+    )
+    parser.add_argument("questions", nargs="*", default=QUESTIONS)
+    parser.add_argument(
+        "--mode", choices=["fast", "deep"], default="fast"
+    )
+    args = parser.parse_args(argv)
 
     started = time.perf_counter()
 
@@ -38,6 +49,10 @@ def main():
     semantic = FinancialClaimVerifier(
         FinancialNLIAdapter(nli)
     )
+
+    # Not used for the verdict. Shown to compare whole-passage scores
+    # with scores for three sentences at a time.
+    windows = FinancialWindowVerifier(FinancialNLIAdapter(nli))
 
     numeric = FinancialNumericVerifier()
 
@@ -56,7 +71,7 @@ def main():
 
     with FinancialRAGEngine() as engine:
 
-        for question in QUESTIONS:
+        for question in args.questions:
 
             print("\n" + "=" * 70)
             print("QUESTION:", question)
@@ -64,7 +79,7 @@ def main():
             response = engine.research(
                 ResearchRequest(
                     question=question,
-                    mode="fast",
+                    mode=args.mode,
                     top_k=5,
                 )
             )
@@ -187,6 +202,32 @@ def main():
                         prediction.truncated,
                     )
 
+                window_results = []
+
+                for eid in dict.fromkeys(claim.evidence_ids):
+
+                    window = windows.verify(
+                        claim.claim, eid, registry[eid].text
+                    )
+
+                    window_results.append(window)
+
+                    best = window.best_window
+
+                    print(
+                        "WINDOWS:",
+                        eid,
+                        window.status.value,
+                        "best entailment:",
+                        round(best.prediction.entailment, 4)
+                        if best else None,
+                    )
+
+                counts["window_supported"] += any(
+                    window.status.value == "supported"
+                    for window in window_results
+                )
+
                 records.append({
                     "question": question,
                     "claim": claim.claim,
@@ -205,6 +246,11 @@ def main():
                     "strict": strict_result.model_dump(
                         mode="json"
                     ),
+                    "windows": [
+                        window.model_dump(mode="json")
+                        for window in window_results
+                    ],
+
                     "evidence": {
                         eid: registry[eid].model_dump(
                             mode="json"

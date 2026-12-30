@@ -21,6 +21,7 @@ from agents.supervisor_schemas import (
     SupervisorStatus,
     TaskStatus,
 )
+from competitor.unified_schemas import ResearchDomain
 
 
 def news_records():
@@ -112,6 +113,29 @@ def test_every_tool_reaches_the_report(supervisor, question, text):
     response = ask(supervisor, question)
     assert response.status == SupervisorStatus.COMPLETE, response.report
     assert text in " ".join(item.statement for item in response.findings)
+
+
+def test_risk_ratios_match_the_financial_table(supervisor):
+    response = ask(supervisor, "How is AMD doing?")
+    margins = [i for i in response.findings if i.row == "operating_margin"]
+    assert {item.agent for item in margins} == {
+        AgentName.FINANCIAL, AgentName.RISK,
+    }
+    assert all(item.cell.startswith("30.0%") for item in margins)
+
+
+def test_filing_readers_share_one_researcher():
+    from agents import supervisor_adapters as adapters
+
+    adapters.shared_sec_researcher.cache_clear()
+    risk = adapters.build_risk().agent.executor.unified_engine
+    peers = adapters.build_competitor().agent.engine
+    researchers = [
+        adapters.build_sec().agent,
+        risk.engines["qualitative"].agent.agent,
+        peers.get_engine(ResearchDomain.QUALITATIVE).agent,
+    ]
+    assert len({id(item) for item in researchers}) == 1
 
 
 def test_nothing_after_the_cutoff_is_used(supervisor):

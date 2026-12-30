@@ -5,6 +5,7 @@
 
 import argparse
 from datetime import date
+from functools import partial
 from pathlib import Path
 
 from agents.graphs.supervisor import ResearchSupervisor
@@ -60,7 +61,7 @@ def main(argv=None):
         mode=args.mode,
         summarize=args.summarize,
     )
-    response = ResearchSupervisor().research(request, on_event=print)
+    response = ResearchSupervisor().research(request, on_event=partial(print, flush=True))
     print("\n" + response.report)
 
     if response.outcomes:

@@ -146,7 +146,9 @@ def narrative(text, ids=("F001",)):
 
 def test_faithful_summary_passes():
     text = "AMD revenue was $1,200.50 million in 2025."
-    assert check_narrative(narrative(text), FINDINGS) == []
+    kept, problems = check_narrative(narrative(text), FINDINGS)
+    assert len(kept) == 1
+    assert problems == []
 
 
 @pytest.mark.parametrize(
@@ -160,7 +162,8 @@ def test_faithful_summary_passes():
     ],
 )
 def test_unfaithful_summary_is_caught(text, ids, problem):
-    problems = check_narrative(narrative(text, ids), FINDINGS)
+    kept, problems = check_narrative(narrative(text, ids), FINDINGS)
+    assert kept == []
     assert problem in " ".join(problems)
 
 
@@ -181,6 +184,18 @@ def test_bad_summary_is_withheld():
     sentences, note = write_narrative("AMD?", FINDINGS, client)
     assert sentences == []
     assert "withheld" in note
+
+
+def test_only_the_bad_sentence_is_left_out():
+    result = GeneratedNarrative(
+        sentences=[
+            {"text": "AMD gross margin was 60.0%.", "finding_ids": ["F002"]},
+            {"text": "AMD revenue was $9 billion.", "finding_ids": ["F001"]},
+        ]
+    )
+    sentences, note = write_narrative("AMD?", FINDINGS, FakeClient(result))
+    assert [item.finding_ids for item in sentences] == [["F002"]]
+    assert "1 of 2" in note
 
 
 def test_model_failure_leaves_the_report_without_a_summary():

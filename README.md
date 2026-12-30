@@ -15,7 +15,7 @@
 
 Ask a question about Apple, AMD, Alphabet, Microsoft or NVIDIA and get a report in which every figure cites an SEC filing or names the local dataset it came from.
 
-A LangGraph supervisor splits the question into tasks for six specialists: financials, share prices, risk, peer comparison, SEC filings and company news. A rule-based critic then drops any finding that has no source, covers the wrong company, postdates the cutoff or conflicts with another specialist. Calculations are done in Python. The local language model reads filings and can write an optional summary, which is withheld if its numbers or citations do not match the findings.
+A LangGraph supervisor splits the question into tasks for six specialists: financials, share prices, risk, peer comparison, SEC filings and company news. A rule-based critic then drops any finding that has no source, covers the wrong company, postdates the cutoff or conflicts with another specialist. Calculations are done in Python. The local language model reads filings and can write an optional summary. Sentences whose numbers or citations do not match the findings are left out.
 
 The goal is to make financial evidence easier to find, compare and check. It does not automate trading or give investment recommendations.
 

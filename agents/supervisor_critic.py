@@ -155,14 +155,16 @@ def numbers_in(text):
 
 
 def check_narrative(narrative, findings):
-    """Return problems. An empty list means the summary may be shown.
+    """Return (sentences that may be shown, problems with the others).
 
-    Every sentence must cite real findings, and every number in it must
+    A sentence must cite real findings, and every number in it must
     appear in the findings it cites.
     """
     known = {item.finding_id: item for item in findings}
+    kept = []
     problems = []
     for position, sentence in enumerate(narrative.sentences, start=1):
+        before = len(problems)
         unknown = set(sentence.finding_ids) - set(known)
         if unknown:
             problems.append(
@@ -183,4 +185,6 @@ def check_narrative(narrative, findings):
             problems.append(
                 f"Sentence {position} reads as a forecast or advice"
             )
-    return problems
+        if len(problems) == before:
+            kept.append(sentence)
+    return kept, problems

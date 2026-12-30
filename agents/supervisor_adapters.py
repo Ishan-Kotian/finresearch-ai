@@ -4,6 +4,7 @@ import logging
 import time
 from datetime import date
 from decimal import Decimal, InvalidOperation
+from functools import lru_cache
 from pathlib import Path
 
 from agents.competitor_schemas import CompetitorSecurityContext
@@ -568,6 +569,15 @@ def _risk_evidence_key(out, item):
     )
 
 
+# These compare two amounts. Every other risk indicator is a fraction,
+# shown as a percentage so it matches the same measure elsewhere.
+MULTIPLES = {"current_ratio", "cash_ratio"}
+
+
+def format_indicator(name, value):
+    return f"{value:,.2f}" if name in MULTIPLES else f"{value:.1%}"
+
+
 def read_risk(response, out):
     execution = response.execution
     if execution is None:
@@ -584,9 +594,9 @@ def read_risk(response, out):
         if value is None or severity == "unassessed":
             continue
         name = item["name"].replace("_", " ")
-        # Every risk indicator is a ratio: 0.35 volatility, 1.8 current ratio.
+        shown = format_indicator(item["name"], value)
         out.add(
-            f"{item['ticker']} {name}: {value:,.3g}, "
+            f"{item['ticker']} {name}: {shown}, "
             f"rated {severity} risk by this project's thresholds.",
             [
                 _risk_evidence_key(out, keys[ref])
@@ -595,7 +605,7 @@ def read_risk(response, out):
             ],
             ticker=item["ticker"],
             row=item["name"],
-            cell=f"{value:,.3g} ({severity})",
+            cell=f"{shown} ({severity})",
         )
 
     for item in data.get("findings") or []:
@@ -799,24 +809,62 @@ def build_market():
     return MarketIntelligenceAgent()
 
 
-def build_risk():
-    from agents.nodes.natural_language_risk import NaturalLanguageRiskAgent
+@lru_cache(maxsize=1)
+def shared_sec_researcher():
+    """One filing researcher for the three specialists that read filings.
 
-    return NaturalLanguageRiskAgent()
+    Each researcher loads the index, the embedding model, the reranker and
+    the claim checker, so separate copies cost memory and time.
+    """
+    from agents.nodes.sec_research import SECResearchAgent
+
+    return SECResearchAgent()
+
+
+def build_risk():
+    from agents.nodes.adaptive_sec import AdaptiveSECResearchAgent
+    from agents.nodes.natural_language_risk import NaturalLanguageRiskAgent
+    from agents.nodes.risk_analyst import RiskIntelligenceAgent
+    from agents.tools.risk_executor import RiskExecutor
+    from risk.qualitative_engine import QualitativeRiskEngine
+    from risk.unified_engine import UnifiedRiskEngine
+
+    filings = QualitativeRiskEngine(
+        agent=AdaptiveSECResearchAgent(agent=shared_sec_researcher())
+    )
+    executor = RiskExecutor(
+        unified_engine=UnifiedRiskEngine(qualitative_engine=filings)
+    )
+    return NaturalLanguageRiskAgent(
+        agent=RiskIntelligenceAgent(executor=executor)
+    )
 
 
 def build_competitor():
+    from agents.nodes.competitor_analyst import CompetitorAnalystAgent
     from agents.nodes.natural_language_competitor import (
         NaturalLanguageCompetitorAgent,
     )
+    from competitor.qualitative_engine import QualitativeCompetitorEngine
+    from competitor.unified_engine import UnifiedCompetitorEngine
+    from competitor.unified_schemas import ResearchDomain
 
-    return NaturalLanguageCompetitorAgent()
+    engine = UnifiedCompetitorEngine(
+        factories={
+            ResearchDomain.QUALITATIVE: lambda: QualitativeCompetitorEngine(
+                agent=shared_sec_researcher()
+            )
+        }
+    )
+    return NaturalLanguageCompetitorAgent(
+        agent=CompetitorAnalystAgent(engine=engine)
+    )
 
 
 def build_sec():
     from agents.nodes.adaptive_sec import AdaptiveSECResearchAgent
 
-    return AdaptiveSECResearchAgent()
+    return AdaptiveSECResearchAgent(agent=shared_sec_researcher())
 
 
 def build_news():
