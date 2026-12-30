@@ -1,3 +1,6 @@
+import pytest
+
+from financial.fact_validation import validate_dataframe
 from pipelines.prepare import flatten_company_facts
 
 
@@ -123,3 +126,69 @@ def test_preferred_capital_spending_tag_wins_for_its_period():
     )
 
     assert sorted(df["value"]) == [9, 10]
+
+
+def income_statement(**concepts):
+
+    row = {
+        "start": "2025-01-01",
+        "end": "2025-12-31",
+        "form": "10-K",
+        "filed": "2026-02-05",
+        "accn": "0000000000-26-000001",
+    }
+
+    facts = {
+        concept: {"units": {"USD": [{**row, **changes}]}}
+        for concept, changes in concepts.items()
+    }
+
+    df = flatten_company_facts(
+        "TEST", "0000000000", {"facts": {"us-gaap": facts}}
+    )
+
+    return df[df["metric"] == "gross_profit"]
+
+
+def test_gross_profit_is_calculated_when_none_is_filed():
+
+    df = income_statement(
+        Revenues={"val": 402836},
+        # Leaves out hedging, so it must not be the one used.
+        RevenueFromContractWithCustomerExcludingAssessedTax={"val": 402000},
+        CostOfRevenue={"val": 162535},
+    )
+
+    assert df["value"].tolist() == [240301]
+    assert df["xbrl_concept"].tolist() == ["RevenueLessCostOfRevenue"]
+
+    valid, rejected = validate_dataframe(df)
+
+    assert len(valid) == 1
+    assert rejected.empty
+
+
+def test_filed_gross_profit_wins():
+
+    df = income_statement(
+        Revenues={"val": 100}, CostOfRevenue={"val": 40}, GrossProfit={"val": 61}
+    )
+
+    assert df["value"].tolist() == [61]
+
+
+@pytest.mark.parametrize(
+    "difference",
+    [
+        {"accn": "0000000000-25-000001"},
+        {"start": "2025-10-01"},
+        {"end": "2025-09-30"},
+    ],
+)
+def test_gross_profit_needs_the_same_filing_and_period(difference):
+
+    df = income_statement(
+        Revenues={"val": 100}, CostOfRevenue={"val": 40, **difference}
+    )
+
+    assert df.empty

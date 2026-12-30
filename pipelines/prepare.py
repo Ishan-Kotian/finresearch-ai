@@ -12,6 +12,8 @@ from config.settings import (
     START_DATE,
 )
 
+from financial.metric_registry import CALCULATED_GROSS_PROFIT
+
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s | %(levelname)s | %(message)s",
@@ -64,7 +66,15 @@ FACT_COLUMNS = [
 FALLBACK_CONCEPTS = {
     "PaymentsToAcquireProductiveAssets":
         "PaymentsToAcquirePropertyPlantAndEquipment",
+    CALCULATED_GROSS_PROFIT: "GrossProfit",
 }
+
+# "Revenues" is the income statement total. The other tag can leave out
+# items such as Alphabet's hedging gains.
+REVENUE_CONCEPTS = (
+    "Revenues",
+    "RevenueFromContractWithCustomerExcludingAssessedTax",
+)
 
 
 def drop_covered_fallbacks(facts):
@@ -98,6 +108,31 @@ def drop_covered_fallbacks(facts):
     return facts.reset_index(drop=True)
 
 
+def calculated_gross_profit(us_gaap):
+    """Revenue minus cost of revenue, from the same filing and period."""
+
+    def observations(concept):
+
+        return us_gaap.get(concept, {}).get("units", {}).get("USD", [])
+
+    def key(item):
+
+        return item.get("accn"), item.get("start"), item.get("end")
+
+    revenue = {}
+
+    for concept in REVENUE_CONCEPTS:
+        for item in observations(concept):
+            if item.get("val") is not None:
+                revenue.setdefault(key(item), item["val"])
+
+    return [
+        {**item, "val": revenue[key(item)] - item["val"]}
+        for item in observations("CostOfRevenue")
+        if item.get("val") is not None and key(item) in revenue
+    ]
+
+
 def load_json(path):
     """Read a JSON file."""
 
@@ -110,9 +145,19 @@ def flatten_company_facts(ticker, cik, payload):
 
     facts = payload.get("facts", {}).get("us-gaap", {})
 
+    facts = {
+        **facts,
+        CALCULATED_GROSS_PROFIT: {
+            "units": {"USD": calculated_gross_profit(facts)}
+        },
+    }
+
     records = []
 
-    for concept, metric in METRIC_MAP.items():
+    for concept, metric in {
+        **METRIC_MAP,
+        CALCULATED_GROSS_PROFIT: "gross_profit",
+    }.items():
 
         concept_data = facts.get(concept, {})
         units = concept_data.get("units", {})

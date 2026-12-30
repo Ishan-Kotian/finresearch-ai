@@ -18,6 +18,11 @@ DURATION = MetricPeriodType.DURATION
 INSTANT = MetricPeriodType.INSTANT
 
 
+# Not an XBRL tag. Marks gross profit calculated by pipelines.prepare for
+# companies, such as Alphabet, that file no gross profit line.
+CALCULATED_GROSS_PROFIT = "RevenueLessCostOfRevenue"
+
+
 def define(
     metric,
     display_name,
@@ -70,7 +75,7 @@ METRIC_REGISTRY = {
         "Revenue less reported cost of revenue.",
         IS,
         DURATION,
-        ["GrossProfit"],
+        ["GrossProfit", CALCULATED_GROSS_PROFIT],
         ["gross profit", "gross earnings"],
     ),
 

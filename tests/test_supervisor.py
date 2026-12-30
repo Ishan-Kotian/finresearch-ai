@@ -1,6 +1,7 @@
 """Runs the supervisor over the real specialists on synthetic data."""
 
 from datetime import date, datetime, timezone
+from decimal import Decimal
 from types import SimpleNamespace
 
 import pandas as pd
@@ -362,6 +363,22 @@ def test_missing_total_liabilities_are_worked_out(planner, tmp_path):
     # Synthetic AMD: 2,000 of assets less 1,100 of equity, in millions.
     assert item.cell == "$900.00 million (assets minus equity)"
     assert item.evidence_ids
+
+
+def test_calculated_gross_profit_says_so_and_gives_a_margin(planner, tmp_path):
+    team = build_team(tmp_path, {"SEC 8-K": news_records})
+    store = team.agents[AgentName.FINANCIAL].registry.handlers.store
+    store.facts.loc[
+        store.facts["metric"] == "gross_profit", "xbrl_concept"
+    ] = "RevenueLessCostOfRevenue"
+    supervisor = ResearchSupervisor(planner=planner, team=team)
+    response = ask(supervisor, "What was AMD's gross margin in FY2025?")
+    rows = {item.row: item for item in response.findings}
+    assert rows["gross_profit"].cell == (
+        "$600.00 million (revenue minus cost of revenue)"
+    )
+    assert rows["gross_margin"].value == Decimal("0.6")
+    assert rows["gross_margin"].evidence_ids
 
 
 def test_coverage_reads_stored_data(tmp_path):

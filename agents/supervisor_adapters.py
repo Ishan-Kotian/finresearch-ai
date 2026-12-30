@@ -20,7 +20,10 @@ from agents.supervisor_schemas import (
     TaskOutcome,
     TaskStatus,
 )
-from financial.metric_registry import METRIC_REGISTRY
+from financial.metric_registry import (
+    CALCULATED_GROSS_PROFIT,
+    METRIC_REGISTRY,
+)
 
 
 logger = logging.getLogger(__name__)
@@ -189,13 +192,17 @@ def _statement(out, data):
         value = to_decimal(item.get("value"))
         if value is None:
             continue
+        source = item.get("source")
+        if source and source.get("xbrl_concept") == CALCULATED_GROSS_PROFIT:
+            _calculated_gross_profit(out, ticker, end, value, source)
+            continue
         out.add_fiscal_figure(
             ticker,
             item["metric"],
             value,
             item["unit"],
             end,
-            _filing_keys(out, [item.get("source")]),
+            _filing_keys(out, [source]),
         )
 
     _implied_liabilities(out, ticker, end, data["balance_sheet"])
@@ -212,6 +219,22 @@ def _statement(out, data):
             end,
             _filing_keys(out, item.get("sources")),
         )
+
+
+def _calculated_gross_profit(out, ticker, end, value, source):
+    """Alphabet files no gross profit line, so say how it was worked out."""
+    text = format_amount(value, "USD")
+    out.add(
+        f"{ticker} gross profit: {text}, worked out as revenue minus cost "
+        f"of revenue (fiscal year ended {end}).",
+        _filing_keys(out, [source]),
+        ticker=ticker,
+        metric="gross_profit",
+        value=value,
+        period_end=end,
+        row="gross_profit",
+        cell=f"{text} (revenue minus cost of revenue)",
+    )
 
 
 def _implied_liabilities(out, ticker, end, balance_sheet):
