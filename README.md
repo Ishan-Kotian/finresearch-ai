@@ -106,7 +106,7 @@ Metadata filtering supports ticker, form, section and filing date range. Index a
 | Agents | LangGraph | Six specialists and a supervisor implemented |
 | Continuous integration | GitHub Actions | Tests on every push |
 | Serving | FastAPI | Implemented for local use |
-| Tool access | MCP | Planned |
+| Tool access | MCP | Seven read-only tools |
 | Observability and deployment | MLflow, Langfuse, cloud hosting | Planned |
 | Containers | Docker, Compose | API and web page |
 
@@ -283,6 +283,16 @@ Interactive docs are at `http://127.0.0.1:8000/docs`.
 
 Questions run one at a time because the specialists share local models. Jobs are kept in memory and are lost when the server stops. Set `FINRESEARCH_API_KEY` to require an `X-API-Key` header.
 
+### Use it from Claude (MCP)
+
+The MCP server gives an AI assistant seven read-only tools: full research questions, company financials, share price performance, risk indicators, filing search, company news and data coverage. Results go through the same critic as reports, and each fact comes with its sources.
+
+```bash
+python -m mcp_server --print-config
+```
+
+In the Claude desktop app, open Settings > Developer > Edit Config, add the printed `finresearch` entry, and restart the app. The server runs on your computer. The tool results are sent to the assistant you use.
+
 ### Run it in Docker
 
 ```bash
@@ -393,6 +403,7 @@ finresearch-ai/
 ├── apps/            # Streamlit pages
 ├── financial/       # Statements, growth, reconciliation, financial tools
 ├── market/          # Prices, returns, technical indicators
+├── mcp_server/      # Read-only MCP tools
 ├── risk/            # Risk indicators, scenarios, stress tests
 ├── competitor/      # Peer comparison
 ├── segments/        # Segment data from inline XBRL
@@ -426,7 +437,8 @@ finresearch-ai/
 - [x] Phase 4 — LangGraph specialists, supervisor, critic and report
 - [ ] Complete the labeled answer sheet for finished reports and publish the score
 - [ ] Independent news sources, event tagging and event studies
-- [ ] Phase 5 — MCP tools, memory and approval workflows
+- [x] Phase 5a — MCP tools
+- [ ] Phase 5b — Memory and approval workflows
 - [ ] Phase 6 — Financial knowledge graph
 - [x] Phase 7a — Streamlit research page
 - [x] Phase 7b — FastAPI service

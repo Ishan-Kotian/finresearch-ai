@@ -30,6 +30,9 @@ fastapi>=0.115,<1
 uvicorn>=0.30,<1
 httpx>=0.27,<1
 
+# MCP server. Version 2 renamed the server class.
+mcp>=2.4,<3
+
 # HTML reports
 markdown-it-py>=3,<5
 
