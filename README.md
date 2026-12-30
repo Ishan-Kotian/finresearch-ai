@@ -25,13 +25,14 @@ The goal is to make financial evidence easier to find, compare and check. It doe
 |---|---:|
 | Companies | 5: NVDA, AAPL, MSFT, GOOGL, AMD |
 | SEC filings | 40 (10 annual, 30 quarterly) |
-| Financial fact records | 4,139 |
+| Financial fact records | 4,251 |
 | Market price records | 8,680 |
 | Indexed evidence chunks | 7,325 |
 | Embedding dimensions | 384 |
 | Evaluation questions | 50 |
 | Pooled evidence judgments required | 1,000 |
-| Automated tests | 2,426 collected on a fresh checkout without the datasets: 2,194 passed, 232 skipped (two files that download a tokenizer were not run) |
+| Figures correct in finished reports | 25 of 26 on the first scored run, 26 of 26 after one fix ([details](#finished-reports)) |
+| Automated tests | 2,552 collected on a fresh checkout without the datasets: 2,320 passed, 232 skipped (two files that download a tokenizer were not run) |
 | Local LLM generation | 25.439 tokens/sec |
 
 ## Architecture
@@ -99,7 +100,7 @@ Metadata filtering supports ticker, form, section and filing date range. Index a
 | Embeddings | BAAI/bge-small-en-v1.5, Sentence Transformers, PyTorch MPS | Implemented |
 | Retrieval | FAISS, BM25, RRF | Implemented |
 | Reranking | BAAI/bge-reranker-base | Implemented |
-| Evaluation | Pydantic, pytest, pandas | Implemented; relevance labels pending |
+| Evaluation | Pydantic, pytest, pandas | Implemented; report figures scored, retrieval relevance labels pending |
 | Web pages | Streamlit | Research page implemented and tested; annotation page not verified |
 | Local inference | Ollama 0.40.19, Qwen3 8B Q4_K_M | Benchmarked |
 | LLM client | REST, Pydantic, retry handling | Implemented; tested with a mocked server |
@@ -444,7 +445,8 @@ finresearch-ai/
 - [ ] Retrieval quality comparison and hyperparameter tuning
 - [x] Phase 3 — Citation-grounded financial RAG
 - [x] Phase 4 — LangGraph specialists, supervisor, critic and report
-- [ ] Complete the labeled answer sheet for finished reports and publish the score
+- [x] Answer sheet and published score for figures in finished reports
+- [ ] Judge and score claims taken from filing text
 - [ ] Independent news sources, event tagging and event studies
 - [x] Phase 5a — MCP tools
 - [ ] Phase 5b — Memory and approval workflows
@@ -452,7 +454,7 @@ finresearch-ai/
 - [x] Phase 7a — Streamlit research page
 - [x] Phase 7b — FastAPI service
 - [ ] Phase 8 — MLflow, Langfuse and evaluation observability
-- [x] Phase 9a — Automated tests on GitHub Actions
+- [ ] Phase 9a — Automated tests on GitHub Actions (workflow added, waiting for its first run)
 - [x] Phase 9b — Docker
 - [ ] Phase 9c — Hosted demo
 - [ ] Phase 10 — Load testing, caching and scaling
