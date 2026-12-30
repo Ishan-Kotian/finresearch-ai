@@ -213,6 +213,17 @@ Binary relevance uses grades 2 and 3. The engine computes Precision@K, pooled Re
 
 **Current result:** the metric engine is implemented and tested, but no fully labeled questions were available at the last verified run. Semantic retrieval quality scores are therefore not yet reported.
 
+### Finished reports
+
+`evaluation/report_eval/` scores whole reports. It holds 23 questions about figures (26 values across five companies) and 8 questions the system should refuse or limit. A person fills in the correct values from the filings, and the scorer never shows the system's answer for a row that is still blank.
+
+```bash
+python -m evaluation.report_eval            # run the questions and score
+python -m evaluation.report_eval claims     # collect filing claims to judge yes or no
+```
+
+No accuracy figure is reported here until the answer sheet is complete.
+
 ## Quick start
 
 Prerequisites: Python 3.11, Git, internet access for public data and model downloads, and sufficient disk space. Apple Silicon MPS is the tested local acceleration environment.
@@ -382,7 +393,7 @@ finresearch-ai/
 - [ ] Retrieval quality comparison and hyperparameter tuning
 - [x] Phase 3 — Citation-grounded financial RAG
 - [x] Phase 4 — LangGraph specialists, supervisor, critic and report
-- [ ] Evaluate supervisor reports on real data with a labeled question set
+- [ ] Complete the labeled answer sheet for finished reports and publish the score
 - [ ] Independent news sources, event tagging and event studies
 - [ ] Phase 5 — MCP tools, memory and approval workflows
 - [ ] Phase 6 — Financial knowledge graph

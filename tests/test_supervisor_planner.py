@@ -35,6 +35,8 @@ ROUTING = [
     ("Assess NVDA market risk in 2025", {R}),
     ("Which is riskier, AMD or NVDA?", {R}),
     ("Any recent news on AMD?", {N}),
+    ("Any new developments at AMD?", {N}),
+    ("AMD research and development expense in FY2024", {F}),
     ("What does NVIDIA say about export controls in its 10-K?", {S}),
     ("Compare NVDA and AMD FY2025 revenue", {F, C}),
     ("Compare NVDA and AMD stock returns in 2025", {M, C}),

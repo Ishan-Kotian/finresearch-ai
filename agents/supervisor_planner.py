@@ -56,7 +56,8 @@ ROUTES = {
         r"revenues?|sales|earnings|profit\w*|margins?|income|eps|"
         r"cash flows?|balance sheets?|financials?|statements?|"
         r"fundamentals?|capex|capital expenditures?|r&d|"
-        r"assets|liabilities|debt|growth|grow|grew|fcf|roe|roa|ttm|"
+        r"research and development|expenses?|"
+        r"assets|liabilities|equity|debt|growth|grow|grew|fcf|roe|roa|ttm|"
         r"quarter\w*|q[1-4]|reconcile"
     ),
     MARKET: (
@@ -68,7 +69,7 @@ ROUTES = {
     RISK: r"risks?|risky|riskier|riskiest|stress|vulnerab\w+",
     NEWS: (
         r"news|headlines?|announce\w*|press releases?|8-?k|"
-        r"recent(?:ly)?|happened|developments?"
+        r"recent(?:ly)?|happened|(?<!research and )developments?"
     ),
     SEC: (
         r"10-?[kq]|filings?|disclos\w+|supply chain|suppliers?|"

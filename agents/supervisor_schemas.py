@@ -72,6 +72,8 @@ class Evidence(BaseModel):
     ticker: str | None = None
     available_date: date | None = None
     url: str | None = None
+    # The filing text a claim was checked against.
+    passage: str = ""
 
 
 class Finding(BaseModel):

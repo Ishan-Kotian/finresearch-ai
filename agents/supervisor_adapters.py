@@ -229,6 +229,7 @@ def _implied_liabilities(out, ticker, end, balance_sheet):
         f"minus shareholders equity (fiscal year ended {end}).",
         _filing_keys(out, [assets.get("source"), equity.get("source")]),
         ticker=ticker,
+        value=value,
         period_end=end,
         row="total_liabilities",
         cell=f"{text} (assets minus equity)",
@@ -781,6 +782,7 @@ def read_sec(response, out):
                     ticker=source.ticker,
                     available_date=source.filing_date,
                     url=source.source_url,
+                    passage=source.text,
                 )
             )
         out.add(
