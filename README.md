@@ -34,7 +34,7 @@ The goal is to make financial evidence easier to find, compare and check. It doe
 | Evaluation questions | 50 |
 | Pooled evidence judgments required | 1,000 |
 | Figures correct in finished reports | 25 of 26 on the first scored run, 26 of 26 after one fix ([details](#finished-reports)) |
-| Automated tests | 2,574 collected on a fresh checkout without the datasets: 2,342 passed, 232 skipped (two files that download a tokenizer were not run) |
+| Automated tests | 2,584 collected on a fresh checkout without the datasets: 2,352 passed, 232 skipped (two files that download a tokenizer were not run) |
 | Local LLM generation | 25.439 tokens/sec |
 
 ## Architecture
@@ -317,7 +317,7 @@ The containers run as a normal user with a read-only file system, and both ports
 
 ### Public demo
 
-Live at [finresearch-demo.vercel.app](https://finresearch-demo.vercel.app). `demo/` is a small public version. It runs the financial specialist on SEC data and needs no language model. It leaves out share prices, because Yahoo's data may not be republished, along with risk, peers, news and filing text.
+Live at [finresearch-demo.vercel.app](https://finresearch-demo.vercel.app). `demo/` is a small public version. It runs the financial specialist on SEC data and needs no language model. It leaves out share prices, because Yahoo's data may not be republished, along with risk, peers, news and filing text. Questions such as "Should I buy NVIDIA stock?" get five fixed financial checks and a disclaimer, never a buy or sell call.
 
 ```bash
 python -m demo.build                                    # writes build/finresearch-demo

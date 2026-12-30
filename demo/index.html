@@ -86,6 +86,19 @@ td a{font-size:13px;margin-left:7px;white-space:nowrap}
 .score .num small{font-size:.45em}
 footer{border-top:1px solid var(--line);padding-block:26px 40px;font-size:15px;color:var(--soft)}
 footer p{margin:0 0 8px;max-width:80ch}
+.ask{position:relative}
+#ideas{position:absolute;z-index:5;left:0;right:0;top:100%;margin:4px 0 0;padding:6px;list-style:none;background:#fff;color:var(--ink);border-radius:6px;box-shadow:0 10px 30px #0006;max-height:min(420px,60vh);overflow-y:auto}
+#ideas li{padding:11px 12px;border-radius:4px;cursor:pointer}
+#ideas li[aria-selected=true],#ideas li:hover{background:var(--lime)}
+#notice{background:var(--lime);padding-block:18px}
+#notice p{margin:0;max-width:90ch;font-weight:600}
+#checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:28px 40px}
+#checks ul{list-style:none;margin:0;padding:0}
+#checks li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;border-top:1px solid var(--line);padding:11px 0}
+#checks li b{text-align:right;font-variant-numeric:tabular-nums}
+#checks small{color:var(--soft);font-size:13px}
+#checks em{font-style:normal;font-size:14px;font-weight:600;text-align:right}
+.strong{color:#00594c}.mixed{color:#7a5200}.weak{color:#b3281a}
 [hidden]{display:none!important}
 .wait h1{opacity:.55}
 @media(max-width:820px){.charts,.facts,.score,#answer{grid-template-columns:minmax(0,1fr)}.steps,.team{grid-template-columns:repeat(2,minmax(0,1fr))}form{grid-template-columns:minmax(0,1fr) auto}form>div:first-child{grid-column:1/-1}}
@@ -97,8 +110,9 @@ footer p{margin:0 0 8px;max-width:80ch}
 <div class="top band"><div class="in">
 <nav><span class="brand">FinResearch AI</span><a href="#how">How it works</a><a href="#score">Test results</a><a href="https://github.com/Ishan-Kotian/finresearch-ai" target="_blank" rel="noopener">Code on GitHub</a></nav>
 <form id="form">
-<div><label for="question">Ask about Apple, AMD, Alphabet, Microsoft or NVIDIA</label>
-<input id="question" name="question" maxlength="300" minlength="3" required autocomplete="off"></div>
+<div class="ask"><label for="question">Ask about Apple, AMD, Alphabet, Microsoft or NVIDIA</label>
+<input id="question" name="question" maxlength="300" minlength="3" required autocomplete="off" role="combobox" aria-expanded="false" aria-controls="ideas" aria-autocomplete="list">
+<ul id="ideas" role="listbox" aria-label="Questions this page can answer" hidden></ul></div>
 <div><label for="as_of">Only filings public by</label><input id="as_of" name="as_of" type="date" min="2022-08-01" title="From August 1, 2022 to today"></div>
 <button id="go">Research</button>
 </form>
@@ -111,6 +125,13 @@ footer p{margin:0 0 8px;max-width:80ch}
 </div></div>
 
 <main id="detail" hidden>
+<div id="advice" hidden>
+<div class="band" id="notice" role="note"><div class="in"><p id="notice_text"></p></div></div>
+<section class="band" style="padding-bottom:0"><div class="in">
+<h2>Financial checks</h2><p class="sub">Five fixed tests of the latest filed year. The limits are this project's own, and passing them does not mean the stock is a good buy.</p>
+<div id="checks"></div>
+</div></section>
+</div>
 <section class="band"><div class="in charts">
 <div><h2>Five-year trend</h2><p class="sub">Each point is a fiscal year, placed at the date the year ended.</p>
 <div class="tabs" id="tabs"></div>
@@ -150,7 +171,7 @@ footer p{margin:0 0 8px;max-width:80ch}
 <section class="band" id="score"><div class="in score">
 <div class="num">25<small> of 26</small></div>
 <div><h2>Figures correct on the first scored run</h2>
-<p>The app was tested on 26 figures taken from 10-K filings. None were wrong and one was missing: Alphabet's gross margin, because Alphabet reports no gross profit line. After that gap was fixed, all 26 matched. It also handled all 8 questions it should refuse or limit, such as requests for stock tips.</p>
+<p>The app was tested on 26 figures taken from 10-K filings. None were wrong and one was missing: Alphabet's gross margin, because Alphabet reports no gross profit line. After that gap was fixed, all 26 matched. The full app also handled all 8 questions it should refuse or limit.</p>
 <p><a href="https://github.com/Ishan-Kotian/finresearch-ai#finished-reports" target="_blank" rel="noopener">How the test was done</a></p></div>
 </div></section>
 
@@ -235,11 +256,13 @@ function render() {
   const only = data.companies.length === 1 ? data.companies[0].ticker : null;
   const big = only
     ? data.rows.slice(0, 4).map(row => [row.figures[0].text, row.label])
-    : (lead?.figures ?? []).map(item => [item.text, nameOf(item.ticker)]);
+    : data.checks ? [] : (lead?.figures ?? []).map(item => [item.text, nameOf(item.ticker)]);
   $("big").replaceChildren(...big.map(([value, label]) => el("div", {}, el("div", {className: "num"}, value), el("span", {}, label))));
   $("big").hidden = !big.length;
   $("detail").hidden = false;
 
+  $("advice").hidden = !data.checks;
+  if (data.checks) checks();
   const wanted = lead && TRENDS.some(([key]) => key === lead.row.replace("_growth", "")) ? lead.row.replace("_growth", "") : "revenue";
   pick(wanted);
   bars();
@@ -257,6 +280,13 @@ function render() {
   const read = [...data.assumptions, ...data.warnings];
   $("read").replaceChildren(...(read.length ? read : ["Taken as written, with nothing assumed."]).map(text => el("li", {}, text)));
   $("sources").replaceChildren(...data.sources.map(item => el("li", {}, item.url ? el("a", {href: item.url, target: "_blank", rel: "noopener"}, item.label) : item.label)));
+}
+
+function checks() {
+  const words = {strong: "Strong", mixed: "Mixed", weak: "Weak"};
+  $("notice_text").textContent = data.notice;
+  $("checks").replaceChildren(...data.checks.map(company => el("div", {}, el("h3", {}, company.name), el("ul", {}, ...company.checks.map(item =>
+    el("li", {}, el("span", {}, item.name), el("b", {}, item.text), el("small", {}, item.rule), el("em", {className: item.status}, words[item.status])))))));
 }
 
 function pick(key) {
@@ -376,7 +406,82 @@ function table() {
   $("table").hidden = !data.rows.length;
 }
 
-$("form").addEventListener("submit", event => { event.preventDefault(); ask(); });
+// Suggestions: only questions this page can answer.
+const COMPANIES = {Apple: "aapl", AMD: "", Alphabet: "google googl", Microsoft: "msft", NVIDIA: "nvda"};
+const MEASURES = {"revenue": "sales", "gross margin": "", "revenue growth": "sales grow", "net income": "profit earnings", "operating margin": "", "free cash flow": "fcf", "operating income": "profit", "research and development expense": "r&d rd", "diluted EPS": "earnings per share", "total assets": "", "total liabilities": "debt", "capital expenditure": "capex spending"};
+// The data starts at FY2020, and some FY2021 lines are missing.
+const YEARS = [2025, 2024, 2023, 2022];
+function buildIdeas() {
+  const names = Object.keys(COMPANIES), ideas = [];
+  const add = (text, extra = "") => ideas.push({text, words: `${text} ${extra}`.toLowerCase().match(/[a-z0-9&]+/g)});
+  for (const [measure, other] of Object.entries(MEASURES)) {
+    for (const name of names) add(`What was ${name}'s ${measure}?`, `${COMPANIES[name]} ${other} latest`);
+    names.forEach((first, index) => { for (const second of names.slice(index + 1)) add(`Compare ${first} and ${second} ${measure}`, `${COMPANIES[first]} ${COMPANIES[second]} ${other} versus vs difference`); });
+    add(`Compare Apple, AMD, Alphabet, Microsoft and NVIDIA ${measure}`, `${Object.values(COMPANIES).join(" ")} ${other} all five highest`);
+  }
+  for (const name of names) add(`Should I buy ${name} stock?`, `${COMPANIES[name]} invest suggestion shares good`);
+  add("Which stock should I buy?", "invest best suggestion shares good");
+  for (const year of YEARS) for (const [measure, other] of Object.entries(MEASURES)) for (const name of names) add(`What was ${name}'s ${measure} in FY${year}?`, `${COMPANIES[name]} ${other} ${year}`);
+  return ideas;
+}
+const IDEAS = buildIdeas();
+const SKIP = new Set(["the", "a", "an", "of", "s", "is", "in", "for", "me", "and", "to", "did", "do", "does"]);
+let active = -1;
+
+function match(typed) {
+  const words = (typed.toLowerCase().match(/[a-z0-9&]+/g) ?? []).filter(word => !SKIP.has(word));
+  if (!words.length) return [];
+  const scored = IDEAS.map(idea => ({text: idea.text, hits: words.filter(word => idea.words.some(item => item.startsWith(word))).length}));
+  const best = Math.max(...scored.map(item => item.hits));
+  // Allow one unknown word in a longer question, but never a poor match.
+  if (best < Math.max(1, words.length - 1)) return [];
+  const found = scored.filter(item => item.hits === best && item.text !== typed).map(item => item.text);
+  return mixed(found);
+}
+// A few of each kind, then whatever else fits.
+function mixed(texts) {
+  const room = {What: 4, Compare: 2, Should: 1, Which: 1};
+  const first = texts.filter(text => !/FY20/.test(text) && room[text.split(" ")[0]]-- > 0);
+  return [...new Set([...first, ...texts])].slice(0, 7);
+}
+function closeIdeas() {
+  active = -1;
+  $("ideas").hidden = true;
+  $("question").setAttribute("aria-expanded", "false");
+  $("question").removeAttribute("aria-activedescendant");
+}
+function openIdeas() {
+  const found = match($("question").value.trim());
+  closeIdeas();
+  if (!found.length) return;
+  $("ideas").replaceChildren(...found.map((text, index) => {
+    const item = el("li", {id: `idea${index}`, role: "option", ariaSelected: "false"}, text);
+    // Runs before the box loses focus.
+    item.addEventListener("pointerdown", event => event.preventDefault());
+    item.addEventListener("click", () => choose(text));
+    return item;
+  }));
+  $("ideas").hidden = false;
+  $("question").setAttribute("aria-expanded", "true");
+}
+function choose(text) { $("question").value = text; closeIdeas(); ask(); }
+$("question").addEventListener("input", openIdeas);
+$("question").addEventListener("blur", closeIdeas);
+$("question").addEventListener("keydown", event => {
+  if (event.key === "Escape") { closeIdeas(); return; }
+  if (event.key === "Enter" && active >= 0) { event.preventDefault(); choose($(`idea${active}`).textContent); return; }
+  if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+  event.preventDefault();
+  if ($("ideas").hidden) openIdeas();
+  const items = [...$("ideas").children];
+  if ($("ideas").hidden || !items.length) return;
+  active = (active + (event.key === "ArrowDown" ? 1 : active < 0 ? 0 : -1) + items.length) % items.length;
+  items.forEach((item, index) => { item.ariaSelected = String(index === active); });
+  items[active].scrollIntoView({block: "nearest"});
+  $("question").setAttribute("aria-activedescendant", `idea${active}`);
+});
+
+$("form").addEventListener("submit", event => { event.preventDefault(); closeIdeas(); ask(); });
 $("try").append(...EXAMPLES.map(text => {
   const button = el("button", {type: "button"}, text);
   button.addEventListener("click", () => { $("question").value = text; ask(); });

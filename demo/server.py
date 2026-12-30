@@ -17,14 +17,11 @@ from fastapi.responses import HTMLResponse
 from agents.data_coverage import LocalDataCoverage
 from agents.graphs.supervisor import ResearchSupervisor
 from agents.schemas import AgentName
-from agents.supervisor_planner import (
-    ADVICE,
-    PlanningError,
-    SupervisorPlanner,
-    has,
-)
+from agents.supervisor_planner import PlanningError, SupervisorPlanner
 from agents.supervisor_schemas import SupervisorRequest, TaskStatus
-from demo.view import build_history, build_view
+from demo.checks import add_checks, asks_for_advice
+from demo.view import NAMES, build_history, build_view
+from research.entities import extract_tickers
 
 
 logger = logging.getLogger(__name__)
@@ -47,16 +44,7 @@ class DemoPlanner(SupervisorPlanner):
 
     def plan(self, request):
         self.left_out = []
-        try:
-            plan = super().plan(request)
-        except PlanningError as error:
-            if has(ADVICE, request.question):
-                # The usual reply suggests topics this demo leaves out.
-                raise PlanningError(
-                    "I can't forecast or give buy or sell advice. Try asking "
-                    "about revenue, margins, profit, cash flow or debt."
-                ) from error
-            raise
+        plan = super().plan(request)
         if self.left_out:
             plan.warnings.append(
                 "This demo covers SEC financial figures only. It did not "
@@ -89,12 +77,17 @@ def shared_team():
 
 @lru_cache(maxsize=256)
 def answer(question, as_of):
+    advice = asks_for_advice(question)
+    asked = question
+    if advice:
+        tickers = extract_tickers(question) or sorted(NAMES)
+        asked = f"Show the financial statements of {', '.join(tickers)}"
     # A planner holds state for one question, so each question gets its own.
     supervisor = ResearchSupervisor(
         planner=DemoPlanner(coverage=shared_coverage()), team=shared_team()
     )
     response = supervisor.research(
-        SupervisorRequest(question=question, as_of=as_of)
+        SupervisorRequest(question=asked, as_of=as_of)
     )
     broken = {TaskStatus.FAILED, TaskStatus.UNAVAILABLE}
     # A specialist that ran reports its own status. "Unavailable" then only
@@ -117,6 +110,8 @@ def answer(question, as_of):
         ticker: build_history(store, ticker, as_of)
         for ticker in response.request.tickers
     }
+    if advice:
+        add_checks(result, question)
     return {
         "status": response.status.value,
         "message": None,
