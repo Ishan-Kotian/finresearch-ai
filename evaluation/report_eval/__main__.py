@@ -1,4 +1,4 @@
-"""Score finished reports against answers a person took from the filings.
+"""Score finished reports against answers taken from the filings.
 
     python -m evaluation.report_eval            run the questions and score
     python -m evaluation.report_eval claims     collect filing claims to judge
@@ -177,7 +177,7 @@ def collect_claims(supervisor, path=CLAIMS):
 def main(argv=None):
     parser = argparse.ArgumentParser(
         prog="python -m evaluation.report_eval",
-        description="Score finished reports against human answers.",
+        description="Score finished reports against answers from the filings.",
     )
     parser.add_argument(
         "action", nargs="?", choices=["score", "claims"], default="score"

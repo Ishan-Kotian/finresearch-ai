@@ -1,4 +1,4 @@
-"""Compares report figures with human answers. Uses no model."""
+"""Compares report figures with answers taken from the filings. Uses no model."""
 
 import csv
 import math

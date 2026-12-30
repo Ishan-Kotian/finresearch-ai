@@ -217,14 +217,14 @@ Binary relevance uses grades 2 and 3. The engine computes Precision@K, pooled Re
 
 ### Finished reports
 
-`evaluation/report_eval/` scores whole reports. It holds 23 questions about figures (26 values across five companies) and 8 questions the system should refuse or limit. A person fills in the correct values from the filings, and the scorer never shows the system's answer for a row that is still blank.
+`evaluation/report_eval/` scores whole reports. It holds 23 questions about figures (26 values across five companies) and 8 questions the system should refuse or limit. The correct values in `answers.csv` were read from each company's 10-K by an AI assistant (Claude), without looking at the system's output. Each row links to its filing so the value can be checked. The scorer never shows the system's answer for a row that is still blank.
 
 ```bash
 python -m evaluation.report_eval            # run the questions and score
 python -m evaluation.report_eval claims     # collect filing claims to judge yes or no
 ```
 
-No accuracy figure is reported here until the answer sheet is complete.
+No accuracy figure is reported here until the scored run has been done and the answers spot-checked by a person.
 
 ## Quick start
 
