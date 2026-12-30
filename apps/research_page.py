@@ -1,6 +1,6 @@
 """Web page for asking one research question.
 
-    python -m streamlit run apps/research.py --server.address 127.0.0.1
+    python -m streamlit run apps/research_page.py --server.address 127.0.0.1
 """
 
 import sys

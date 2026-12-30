@@ -254,7 +254,7 @@ Build the local data first (next section). Then:
 
 ```bash
 python -m agents.research "How did AMD and NVDA differ in gross margin and risk?"
-python -m streamlit run apps/research.py --server.address 127.0.0.1
+python -m streamlit run apps/research_page.py --server.address 127.0.0.1
 ```
 
 | Option | Effect |

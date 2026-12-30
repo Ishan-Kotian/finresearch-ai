@@ -8,7 +8,7 @@ from agents.graphs import supervisor as module
 from agents.supervisor_planner import SupervisorPlanner
 
 
-APP = str(Path(__file__).resolve().parents[1] / "apps" / "research.py")
+APP = str(Path(__file__).resolve().parents[1] / "apps" / "research_page.py")
 
 
 @pytest.fixture
@@ -43,3 +43,13 @@ def test_empty_question_is_rejected(app):
     submit(app, "")
     assert not app.exception
     assert app.error
+
+
+def test_pages_do_not_hide_project_packages():
+    # Streamlit puts apps/ first on the import path, so a page named
+    # research.py is imported in place of the research package.
+    root = Path(APP).parents[1]
+    packages = {path.parent.name for path in root.glob("*/__init__.py")}
+    pages = {path.stem for path in (root / "apps").glob("*.py")}
+    assert "research" in packages
+    assert not packages & pages
