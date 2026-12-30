@@ -107,7 +107,8 @@ Metadata filtering supports ticker, form, section and filing date range. Index a
 | Continuous integration | GitHub Actions | Tests on every push |
 | Serving | FastAPI | Implemented for local use |
 | Tool access | MCP | Planned |
-| Observability and deployment | MLflow, Langfuse, Docker | Planned |
+| Observability and deployment | MLflow, Langfuse, cloud hosting | Planned |
+| Containers | Docker, Compose | API and web page |
 
 ## Benchmarks
 
@@ -282,6 +283,16 @@ Interactive docs are at `http://127.0.0.1:8000/docs`.
 
 Questions run one at a time because the specialists share local models. Jobs are kept in memory and are lost when the server stops. Set `FINRESEARCH_API_KEY` to require an `X-API-Key` header.
 
+### Run it in Docker
+
+```bash
+docker compose up --build
+```
+
+This starts the API at `http://127.0.0.1:8000/docs` and the web page at `http://127.0.0.1:8501`. Build the local data first: the containers read your `data/` folder and can't change it. Ollama stays on your computer and is only needed for filings and summaries. The first question about filings downloads the search and checking models.
+
+The containers run as a normal user with a read-only file system, and both ports are reachable only from your computer.
+
 <details open>
 <summary><b>Build the financial retrieval pipeline</b></summary>
 
@@ -421,7 +432,8 @@ finresearch-ai/
 - [x] Phase 7b — FastAPI service
 - [ ] Phase 8 — MLflow, Langfuse and evaluation observability
 - [x] Phase 9a — Automated tests on GitHub Actions
-- [ ] Phase 9b — Docker and cloud deployment
+- [x] Phase 9b — Docker
+- [ ] Phase 9c — Hosted demo
 - [ ] Phase 10 — Load testing, caching and scaling
 
 ## Data sources and responsible use

@@ -1,0 +1,56 @@
+# docker compose up --build
+#
+# API:      http://127.0.0.1:8000/docs
+# Web page: http://127.0.0.1:8501
+
+x-app: &app
+  image: finresearch-ai
+  environment: &environment
+    # Ollama runs on your computer, not in a container.
+    OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+    HOME: /tmp
+  extra_hosts:
+    - host.docker.internal:host-gateway
+  volumes:
+    - ./data:/app/data:ro
+    # Keeps the embedding and checking models between runs.
+    - models:/models
+  read_only: true
+  tmpfs:
+    - /tmp
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+  restart: unless-stopped
+
+services:
+  api:
+    <<: *app
+    build: .
+    environment:
+      <<: *environment
+      FINRESEARCH_API_KEY: ${FINRESEARCH_API_KEY:-}
+    # 127.0.0.1 keeps the service off your network.
+    ports:
+      - 127.0.0.1:8000:8000
+
+  web:
+    <<: *app
+    depends_on:
+      api:
+        condition: service_healthy
+    command: >-
+      python -m streamlit run apps/research.py
+      --server.address 0.0.0.0 --server.port 8501
+      --server.headless true --browser.gatherUsageStats false
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8501/_stcore/health', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+    ports:
+      - 127.0.0.1:8501:8501
+
+volumes:
+  models:

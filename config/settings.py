@@ -230,7 +230,9 @@ EVALUATION_RANDOM_SEED = 42
 # LOCAL LLM CONFIGURATION
 # ==========================================
 
-OLLAMA_BASE_URL = "http://127.0.0.1:11434"
+OLLAMA_BASE_URL = os.getenv(
+    "OLLAMA_BASE_URL", "http://127.0.0.1:11434"
+)
 
 LLM_MODEL_NAME = "qwen3:8b"
 LLM_CONTEXT_LENGTH = 4096

@@ -12,7 +12,11 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Response
-from fastapi.responses import HTMLResponse, PlainTextResponse
+from fastapi.responses import (
+    HTMLResponse,
+    PlainTextResponse,
+    RedirectResponse,
+)
 
 from api.jobs import JobRunner, JobStatus, QueueFull
 from api.schemas import Health, JobView, ResearchInput
@@ -99,6 +103,10 @@ def create_app(runner=None, api_key=None, required_data=REQUIRED_DATA):
         return job
 
     secured = [Depends(check_key)]
+
+    @app.get("/", include_in_schema=False)
+    def home():
+        return RedirectResponse("/docs")
 
     @app.get("/health")
     def health() -> Health:

@@ -1,0 +1,19 @@
+# Data is mounted when the container runs. It never goes into the image.
+data/
+.env
+.env.*
+.git/
+.github/
+.venv/
+venv/
+.agents/
+.claude/
+.vscode/
+.idea/
+.pytest_cache/
+**/__pycache__/
+**/*.pyc
+**/.DS_Store
+tests/
+databricks/
+evaluation/report_eval/*.csv

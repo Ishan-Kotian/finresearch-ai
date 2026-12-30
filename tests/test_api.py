@@ -122,6 +122,11 @@ def test_cutoff_defaults_to_today(client):
     assert job["result"]["request"]["as_of"] == str(date.today())
 
 
+def test_plain_address_opens_the_docs(client):
+    response = client.get("/", follow_redirects=False)
+    assert response.headers["location"] == "/docs"
+
+
 def test_unknown_job(client):
     assert client.get("/research/nope").status_code == 404
     assert client.get("/research/nope/report.html").status_code == 404

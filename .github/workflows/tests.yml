@@ -23,3 +23,19 @@ jobs:
       - run: pip install -r requirements.txt -r requirements-agents.txt
       - run: pip check
       - run: python -m pytest tests/ -q
+
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t finresearch-ai .
+      - name: Start the API and wait until it is healthy
+        run: |
+          docker run -d --name api -p 127.0.0.1:8000:8000 finresearch-ai
+          for _ in $(seq 60); do
+            curl -fs http://127.0.0.1:8000/health && exit 0
+            sleep 2
+          done
+          docker logs api
+          exit 1
