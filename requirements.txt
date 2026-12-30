@@ -25,6 +25,11 @@ rank-bm25>=0.2.2,<0.3
 # Web pages
 streamlit>=1.40,<2
 
+# API
+fastapi>=0.115,<1
+uvicorn>=0.30,<1
+httpx>=0.27,<1
+
 # HTML reports
 markdown-it-py>=3,<5
 

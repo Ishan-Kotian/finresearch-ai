@@ -233,7 +233,11 @@ class ResearchSupervisor:
             return []
 
     def research(self, request, on_event=None) -> SupervisorResponse:
-        """Run one question. `on_event` receives each trace line live."""
+        """Run one question.
+
+        `on_event` receives each trace line as its step finishes. If it
+        raises, the run stops there and the error reaches the caller.
+        """
         started = time.monotonic()
         state = {
             "request": request,
@@ -241,16 +245,19 @@ class ResearchSupervisor:
             "outcomes": [],
             "trace": [],
         }
-        shown = 0
-        for state in self.graph.stream(
+        for mode, chunk in self.graph.stream(
             state,
             config={"max_concurrency": self.max_concurrency},
-            stream_mode="values",
+            # Updates arrive as each specialist finishes. Values arrive
+            # only after all of them have.
+            stream_mode=["updates", "values"],
         ):
-            for line in state.get("trace", [])[shown:]:
-                if on_event is not None:
-                    on_event(line)
-            shown = len(state.get("trace", []))
+            if mode == "values":
+                state = chunk
+            elif on_event is not None:
+                for update in chunk.values():
+                    for line in update.get("trace", []):
+                        on_event(line)
 
         outcomes = sorted(
             state.get("outcomes", []), key=lambda item: item.task.task_id

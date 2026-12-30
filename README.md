@@ -105,7 +105,8 @@ Metadata filtering supports ticker, form, section and filing date range. Index a
 | LLM client | REST, Pydantic, retry handling | Implemented; tested with a mocked server |
 | Agents | LangGraph | Six specialists and a supervisor implemented |
 | Continuous integration | GitHub Actions | Tests on every push |
-| Serving | MCP, FastAPI | Planned |
+| Serving | FastAPI | Implemented for local use |
+| Tool access | MCP | Planned |
 | Observability and deployment | MLflow, Langfuse, Docker | Planned |
 
 ## Benchmarks
@@ -263,6 +264,24 @@ python -m streamlit run apps/research.py --server.address 127.0.0.1
 
 Reports are saved to `data/agents/reports/` as one HTML file with charts, plus Markdown and JSON. To get a PDF, open the HTML file in a browser and print it. The default mode needs no language model unless the question asks about filings.
 
+### Use the API
+
+```bash
+python -m uvicorn api.app:app --host 127.0.0.1 --port 8000
+```
+
+Interactive docs are at `http://127.0.0.1:8000/docs`.
+
+| Request | Effect |
+|---|---|
+| `POST /research` | Queue a question and return a job |
+| `GET /research/{id}` | Status and progress, plus the result once done |
+| `GET /research/{id}/report.html` or `report.md` | The finished report |
+| `DELETE /research/{id}` | Cancel; a running job stops after its current step |
+| `GET /health`, `GET /ready` | Server is up; local data exists |
+
+Questions run one at a time because the specialists share local models. Jobs are kept in memory and are lost when the server stops. Set `FINRESEARCH_API_KEY` to require an `X-API-Key` header.
+
 <details open>
 <summary><b>Build the financial retrieval pipeline</b></summary>
 
@@ -359,6 +378,7 @@ Tests that need the generated datasets are skipped when those files are missing.
 ```text
 finresearch-ai/
 ├── agents/          # Supervisor, specialists, guards and the command line tool
+├── api/             # FastAPI service
 ├── apps/            # Streamlit pages
 ├── financial/       # Statements, growth, reconciliation, financial tools
 ├── market/          # Prices, returns, technical indicators
@@ -398,7 +418,7 @@ finresearch-ai/
 - [ ] Phase 5 — MCP tools, memory and approval workflows
 - [ ] Phase 6 — Financial knowledge graph
 - [x] Phase 7a — Streamlit research page
-- [ ] Phase 7b — FastAPI service
+- [x] Phase 7b — FastAPI service
 - [ ] Phase 8 — MLflow, Langfuse and evaluation observability
 - [x] Phase 9a — Automated tests on GitHub Actions
 - [ ] Phase 9b — Docker and cloud deployment
