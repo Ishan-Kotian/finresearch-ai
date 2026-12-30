@@ -201,24 +201,32 @@ def test_ready_names_missing_data(supervisor, tmp_path):
 
 
 def test_progress_arrives_while_specialists_run(supervisor):
-    """Each specialist is reported before the next one starts."""
-    order = []
+    """The first specialist is reported before the last one finishes."""
+    import threading
+
+    reported = threading.Event()
+    in_time = []
     team = supervisor.team
     original = team.run
 
     def run(task, request):
-        order.append(f"start {task.task_id}")
+        if task.task_id == "T03":
+            # Waits for the T01 line, which only streaming can deliver here.
+            in_time.append(reported.wait(timeout=20))
         return original(task, request)
+
+    def on_event(line):
+        if line.split()[0] == "T01":
+            reported.set()
 
     team.run = run
     try:
         supervisor.research(
-            create_request("How is AMD doing?"),
-            on_event=lambda line: order.append(line.split()[0]),
+            create_request("How is AMD doing?"), on_event=on_event
         )
     finally:
         del team.run
-    assert order.index("T01") < order.index("start T03")
+    assert in_time == [True]
 
 
 def create_request(question):

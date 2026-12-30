@@ -17,9 +17,9 @@ from fastapi.responses import HTMLResponse
 from agents.data_coverage import LocalDataCoverage
 from agents.graphs.supervisor import ResearchSupervisor
 from agents.schemas import AgentName
-from agents.supervisor_html import render_html
 from agents.supervisor_planner import PlanningError, SupervisorPlanner
 from agents.supervisor_schemas import SupervisorRequest, TaskStatus
+from demo.view import build_history, build_view
 
 
 logger = logging.getLogger(__name__)
@@ -83,11 +83,22 @@ def answer(question, as_of):
     if any(item.status in broken for item in response.outcomes):
         # Raising keeps a fault on our side out of the caches.
         raise RuntimeError("The financial specialist could not run")
-    found = bool(response.findings)
+    if not response.findings:
+        return {
+            "status": response.status.value,
+            "message": response.message,
+            "result": None,
+        }
+    store = shared_team().get(AgentName.FINANCIAL).registry.handlers.store
+    result = build_view(response)
+    result["history"] = {
+        ticker: build_history(store, ticker, as_of)
+        for ticker in response.request.tickers
+    }
     return {
         "status": response.status.value,
-        "message": None if found else response.message,
-        "report": render_html(response) if found else None,
+        "message": None,
+        "result": result,
     }
 
 

@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 from synthetic_research_data import SyntheticCoverage, build_facts, build_team
 
 from demo import build, server
+from demo.view import headline, order_rows
 
 
 @pytest.fixture
@@ -28,14 +29,74 @@ def ask(client, question, **params):
 def test_figures_come_with_filing_links_and_can_be_cached(client):
     reply = ask(client, "What was AMD's gross margin in FY2025?")
     assert reply.status_code == 200
-    assert "60.0%" in reply.json()["report"]
-    assert "https://www.sec.gov/" in reply.json()["report"]
+    result = reply.json()["result"]
+    assert result["headline"] == "AMD's gross margin was 60.0%"
+    assert result["rows"][0]["row"] == "gross_margin"
+    links = {item["id"]: item["url"] for item in result["sources"]}
+    for row in result["rows"]:
+        for figure in row["figures"]:
+            assert all(
+                links[key].startswith("https://www.sec.gov/")
+                for key in figure["sources"]
+            )
+            assert figure["sources"]
     assert "s-maxage" in reply.headers["cache-control"]
 
 
 def test_says_what_it_did_not_cover(client):
-    report = ask(client, "How are AMD and NVDA doing?").json()["report"]
-    assert "It did not look at share prices, risk, news." in report
+    result = ask(client, "How are AMD and NVDA doing?").json()["result"]
+    assert any(
+        "It did not look at share prices, risk, news." in item
+        for item in result["warnings"]
+    )
+
+
+def test_history_stops_at_the_cutoff(client):
+    question = "What was AMD's revenue?"
+    now = ask(client, question).json()["result"]["history"]["AMD"]
+    past = ask(client, question, as_of="2025-06-30").json()["result"]
+    assert [item["year"] for item in now] == [2023, 2024, 2025]
+    assert [item["year"] for item in past["history"]["AMD"]] == [2023, 2024]
+    values = now[-1]["values"]
+    assert values["revenue"]["text"] == "$1.00 billion"
+    assert values["free_cash_flow"]["text"] == "$200.00 million"
+    assert values["gross_margin"]["value"] == pytest.approx(0.6)
+
+
+def figure(ticker, value, text):
+    return {"ticker": ticker, "value": value, "text": text}
+
+
+@pytest.mark.parametrize(
+    "figures, expected",
+    [
+        (
+            [figure("AMD", 0.5, "50.0%"), figure("NVDA", 0.7, "70.0%")],
+            "NVIDIA had the higher gross margin: 70.0%, against 50.0% at AMD",
+        ),
+        (
+            [figure("AMD", 0.5, "50.0%"), figure("NVDA", 0.5, "50.0%")],
+            "Both had the same gross margin: 50.0%",
+        ),
+        (
+            [
+                figure("AMD", -0.1, "-10.0%"),
+                figure("AAPL", 0.4, "40.0%"),
+                figure("NVDA", 0.7, "70.0%"),
+            ],
+            "NVIDIA had the highest gross margin: 70.0%, "
+            "and the lowest was -10.0% at AMD",
+        ),
+    ],
+)
+def test_headline(figures, expected):
+    assert headline(figures, "gross margin") == expected
+
+
+def test_growth_questions_lead_with_growth():
+    rows = ["revenue", "net_income", "revenue_growth"]
+    assert order_rows(rows, "AMD revenue growth")[0] == "revenue_growth"
+    assert order_rows(rows, "AMD revenue")[0] == "revenue"
 
 
 @pytest.mark.parametrize(
@@ -48,7 +109,7 @@ def test_says_what_it_did_not_cover(client):
 )
 def test_other_questions_get_a_message_and_no_report(client, question):
     body = ask(client, question).json()
-    assert body["report"] is None
+    assert body["result"] is None
     assert body["message"]
 
 
@@ -89,7 +150,7 @@ from fastapi.testclient import TestClient
 reply = TestClient(app).get(
     "/api/research", params={"question": "What was AMD's revenue in FY2025?"}
 )
-assert "$1.00 billion" in reply.json()["report"], reply.text
+assert "$1.00 billion" in reply.json()["result"]["headline"], reply.text
 """
     run = subprocess.run(
         [sys.executable, "-I", "-c", script],
