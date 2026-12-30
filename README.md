@@ -5,7 +5,7 @@
 
 **Evidence-first financial intelligence powered by SEC filings, hybrid retrieval and local language models.**
 
-![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white) ![PyTorch](https://img.shields.io/badge/PyTorch-MPS-EE4C2C?logo=pytorch&logoColor=white) ![FAISS](https://img.shields.io/badge/FAISS-Vector_Search-0467DF) ![Ollama](https://img.shields.io/badge/Ollama-Qwen3_8B-black) ![Tests](https://img.shields.io/badge/Verified_tests-111-brightgreen) ![Status](https://img.shields.io/badge/Status-Active_development-orange)
+![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white) ![PyTorch](https://img.shields.io/badge/PyTorch-MPS-EE4C2C?logo=pytorch&logoColor=white) ![FAISS](https://img.shields.io/badge/FAISS-Vector_Search-0467DF) ![Ollama](https://img.shields.io/badge/Ollama-Qwen3_8B-black) [![Tests](https://github.com/Ishan-Kotian/finresearch-ai/actions/workflows/tests.yml/badge.svg)](https://github.com/Ishan-Kotian/finresearch-ai/actions/workflows/tests.yml) ![Status](https://img.shields.io/badge/Status-Active_development-orange)
 
 [Overview](#overview) • [Architecture](#architecture) • [Benchmarks](#benchmarks) • [Quick start](#quick-start) • [Evaluation](#evaluation) • [Roadmap](#roadmap)
 
@@ -13,9 +13,11 @@
 
 ## Overview
 
-FinResearch AI is an open-weight-model-first financial research platform under development. It combines structured financial data with SEC document intelligence to build a foundation for citation-grounded research and, eventually, specialized AI agents.
+Ask a question about Apple, AMD, Alphabet, Microsoft or NVIDIA and get a report in which every figure cites an SEC filing or names the local dataset it came from.
 
-The goal is to reduce the effort required to discover, compare and verify financial evidence—not to automate trading or provide investment recommendations.
+A LangGraph supervisor splits the question into tasks for six specialists: financials, share prices, risk, peer comparison, SEC filings and company news. A rule-based critic then drops any finding that has no source, covers the wrong company, postdates the cutoff or conflicts with another specialist. Calculations are done in Python. The local language model reads filings and can write an optional summary, which is withheld if its numbers or citations do not match the findings.
+
+The goal is to make financial evidence easier to find, compare and check. It does not automate trading or give investment recommendations.
 
 ### Project snapshot
 
@@ -29,35 +31,47 @@ The goal is to reduce the effort required to discover, compare and verify financ
 | Embedding dimensions | 384 |
 | Evaluation questions | 50 |
 | Pooled evidence judgments required | 1,000 |
-| Automated tests | 111 previously passed |
+| Automated tests | 2,426 collected on a fresh checkout without the datasets: 2,194 passed, 232 skipped (two files that download a tokenizer were not run) |
 | Local LLM generation | 25.439 tokens/sec |
 
 ## Architecture
 
 ```mermaid
 flowchart TD
-    A[SEC EDGAR filings and XBRL facts] --> C[Python ingestion and Parquet staging]
-    B[Historical market prices] --> C
-    C -.-> D[Databricks Bronze / Silver / Gold - integration pending verification]
-    C --> E[HTML parsing and section extraction]
-    E --> F[Token-aware chunking and adaptive splitting]
-    F --> G[BGE embeddings on Apple MPS]
-    G --> H[FAISS dense retrieval]
-    F --> I[BM25 sparse retrieval]
-    H --> J[Reciprocal Rank Fusion]
-    I --> J
-    J --> K[BGE cross-encoder reranking]
-    K --> L[Ranked evidence with SEC source URLs]
-    L --> M[Candidate pooling and evaluation metrics]
-    N[Ollama / Qwen3 8B] -.-> O[LLM-as-a-Judge - planned integration]
-    M -.-> O
-    L -.-> P[Citation-grounded RAG - planned]
-    N -.-> P
-    P -.-> Q[LangGraph specialist agents - planned]
-    Q -.-> R[FastAPI and web application - planned]
+    Q[Question, companies, cutoff date] --> P[Planner]
+    P -->|unclear or advice| C[Ask for clarification]
+    P --> F[Financial analyst]
+    P --> M[Market analyst]
+    P --> K[Risk analyst]
+    P --> O[Competitor analyst]
+    P --> N[News analyst]
+    P --> S[SEC researcher]
+    F & M & K & O & N & S --> V[Critic]
+    V --> R[Cited report: Markdown and JSON]
+    V -.-> L[Optional summary by local model]
+    L -.->|numbers and citations checked| R
 ```
 
-Solid arrows indicate implemented local pipeline stages; dashed arrows indicate planned or not fully verified integrations.
+| Step | What it does | Code |
+|---|---|---|
+| Planner | Picks specialists and writes questions their resolvers accept. States any period it assumed. Rules only. | `agents/supervisor_planner.py` |
+| Specialists | Five existing agents plus news. One failing does not stop the others. | `agents/nodes/`, `agents/supervisor_adapters.py` |
+| Critic | Checks sources, companies, dates and conflicting figures. | `agents/supervisor_critic.py` |
+| Report | Renders tables, gaps, rejected findings and sources. | `agents/supervisor_report.py` |
+| Graph | Runs the steps, with a time budget and a trace. | `agents/graphs/supervisor.py` |
+
+The SEC researcher uses this retrieval pipeline:
+
+```mermaid
+flowchart LR
+    A[SEC filings] --> B[Sections and chunks]
+    B --> D[BGE embeddings and FAISS]
+    B --> E[BM25]
+    D & E --> G[Rank fusion]
+    G --> H[Cross-encoder reranking]
+    H --> I[Qwen3 8B claims with citations]
+    I --> J[Numeric and NLI verification]
+```
 
 <details>
 <summary><b>Explore the retrieval pipeline</b></summary>
@@ -86,11 +100,13 @@ Metadata filtering supports ticker, form, section and filing date range. Index a
 | Retrieval | FAISS, BM25, RRF | Implemented |
 | Reranking | BAAI/bge-reranker-base | Implemented |
 | Evaluation | Pydantic, pytest, pandas | Implemented; relevance labels pending |
-| Annotation | Streamlit | Implementation supplied; runtime unverified |
+| Web pages | Streamlit | Research page implemented and tested; annotation page not verified |
 | Local inference | Ollama 0.40.19, Qwen3 8B Q4_K_M | Benchmarked |
-| LLM client | REST, Pydantic, retry handling | Implementation supplied; tests pending verification |
-| Agents and serving | LangGraph, MCP, FastAPI, Next.js | Planned |
-| Observability and deployment | MLflow, Langfuse, Docker, CI/CD | Planned |
+| LLM client | REST, Pydantic, retry handling | Implemented; tested with a mocked server |
+| Agents | LangGraph | Six specialists and a supervisor implemented |
+| Continuous integration | GitHub Actions | Tests on every push |
+| Serving | MCP, FastAPI | Planned |
+| Observability and deployment | MLflow, Langfuse, Docker | Planned |
 
 ## Benchmarks
 
@@ -207,7 +223,7 @@ From a local checkout of this repository:
 python3.11 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
+python -m pip install -r requirements.txt -r requirements-agents.txt
 ```
 
 Create a local `.env` file (never commit it):
@@ -219,6 +235,23 @@ FILINGS_PER_COMPANY=8
 DATABRICKS_CATALOG=finresearch
 ```
 
+### Ask a question
+
+Build the local data first (next section). Then:
+
+```bash
+python -m agents.research "How did AMD and NVDA differ in gross margin and risk?"
+python -m streamlit run apps/research.py --server.address 127.0.0.1
+```
+
+| Option | Effect |
+|---|---|
+| `--as-of 2025-12-31` | Use nothing published after this date |
+| `--mode deep` | Also read SEC filings with the local model |
+| `--summarize` | Add a short summary written by the local model |
+
+Reports are saved to `data/agents/reports/` as Markdown and JSON. The default mode needs no language model unless the question asks about filings.
+
 <details open>
 <summary><b>Build the financial retrieval pipeline</b></summary>
 
@@ -228,6 +261,17 @@ python -m pipelines.prepare
 python -m rag.build_corpus
 python -m rag.adaptive_chunker
 python -m rag.build_index
+```
+
+Prepare the data the financial, market and news specialists read:
+
+```bash
+python -m financial.registry_audit
+python -m financial.build_periods
+python -m market.build_market_data
+python -m news.ingest --start-date 2024-01-01 --end-date 2026-12-30
+python -m news.corporate.registry --tickers NVDA MSFT AAPL GOOGL AMD
+python -m news.corporate.ingest --tickers NVDA MSFT AAPL GOOGL AMD
 ```
 
 Public source data and generated indexes are intentionally excluded from Git. Rebuilding against live sources may produce different results from the historical benchmark snapshot.
@@ -295,7 +339,7 @@ Do not tune against the held-out test split.
 python -m pytest tests/ -q
 ```
 
-Last verified baseline: 111 passing tests. Additional Ollama client tests are pending verification. The badge is a manually maintained historical count, not a live CI result.
+Tests that need the generated datasets are skipped when those files are missing. The supervisor tests run the real financial, market, risk and competitor agents on synthetic data. The SEC researcher and the summary model are replaced with fakes.
 
 </details>
 
@@ -303,17 +347,24 @@ Last verified baseline: 111 passing tests. Additional Ollama client tests are pe
 
 ```text
 finresearch-ai/
-├── config/          # Configuration and paths
-├── pipelines/       # SEC and market data ingestion, preparation
-├── rag/             # Parsing, chunking, embeddings, retrieval, reranking
-├── evaluation/      # Dataset, candidate pooling, annotation, metrics
-├── benchmarks/      # Retrieval and local LLM benchmarks
-├── llm/             # Local LLM client (integration in progress)
-├── prompts/         # Versioned prompts (in progress)
-├── tests/           # Automated tests
-├── data/            # Local generated artifacts (gitignored)
-├── requirements.txt
-└── README.md
+├── agents/          # Supervisor, specialists, guards and the command line tool
+├── apps/            # Streamlit pages
+├── financial/       # Statements, growth, reconciliation, financial tools
+├── market/          # Prices, returns, technical indicators
+├── risk/            # Risk indicators, scenarios, stress tests
+├── competitor/      # Peer comparison
+├── segments/        # Segment data from inline XBRL
+├── news/            # SEC 8-K and company feed ingestion
+├── research/        # Query understanding and cited answers
+├── verification/    # Numeric and NLI claim checks
+├── rag/             # Parsing, chunking, retrieval, reranking
+├── evaluation/      # Retrieval and judge evaluation
+├── benchmarks/      # Latency and quality benchmarks
+├── databricks/      # Medallion notebooks
+├── pipelines/       # SEC and market data ingestion
+├── llm/, prompts/   # Local model client and prompts
+├── tests/
+└── data/            # Generated locally, not in Git
 ```
 
 ## Roadmap
@@ -326,41 +377,21 @@ finresearch-ai/
 - [x] Phase 2.4 — Evaluation dataset, candidate pooling and metric engine
 - [ ] Verify annotation UI and complete relevance labeling
 - [x] Phase 2.4.6 — Local Ollama installation and inference benchmark
-- [ ] Verify reusable Python LLM client and structured output tests
+- [x] Reusable Python LLM client and structured output tests
 - [ ] LLM-as-a-Judge pilot, resumable annotation and human–AI agreement
 - [ ] Retrieval quality comparison and hyperparameter tuning
-- [ ] Phase 3 — Citation-grounded financial RAG
-- [ ] Phase 4 — LangGraph multi-agent orchestration
+- [x] Phase 3 — Citation-grounded financial RAG
+- [x] Phase 4 — LangGraph specialists, supervisor, critic and report
+- [ ] Evaluate supervisor reports on real data with a labeled question set
+- [ ] Independent news sources, event tagging and event studies
 - [ ] Phase 5 — MCP tools, memory and approval workflows
 - [ ] Phase 6 — Financial knowledge graph
-- [ ] Phase 7 — FastAPI and interactive web application
+- [x] Phase 7a — Streamlit research page
+- [ ] Phase 7b — FastAPI service
 - [ ] Phase 8 — MLflow, Langfuse and evaluation observability
-- [ ] Phase 9 — Docker, CI/CD and cloud deployment
+- [x] Phase 9a — Automated tests on GitHub Actions
+- [ ] Phase 9b — Docker and cloud deployment
 - [ ] Phase 10 — Load testing, caching and scaling
-
-<details>
-<summary><b>Planned multi-agent architecture</b></summary>
-
-```mermaid
-flowchart TD
-    U[Research question] --> S[Supervisor agent]
-    S --> A[SEC evidence agent]
-    S --> B[Financial fundamentals agent]
-    S --> C[Market data agent]
-    S --> D[News and competitor agent]
-    S --> E[Risk agent]
-    A --> V[Evidence critic]
-    B --> V
-    C --> V
-    D --> V
-    E --> V
-    V --> R[Report generation agent]
-    R --> H[Human review / cited report]
-```
-
-This is the intended design, not a deployed multi-agent system.
-
-</details>
 
 ## Data sources and responsible use
 
