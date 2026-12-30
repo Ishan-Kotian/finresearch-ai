@@ -1,0 +1,2 @@
+# Runs the demo website on your own computer.
+uvicorn>=0.30,<1
