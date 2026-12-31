@@ -436,38 +436,6 @@ Good places to start reading: [`agents/graphs/supervisor.py`](agents/graphs/supe
 - The 26 scored figures are financial. Claims taken from filing text have not been scored.
 - Share prices come from Yahoo Finance and are for local use only, so the public demo leaves them out.
 
-<details>
-<summary><b>Roadmap</b></summary>
-
-- [x] Phase 1: Local SEC and market data ingestion and preparation
-- [ ] Verify Databricks medallion tables end to end
-- [x] Phase 2.1: Financial document parsing and token-aware chunking
-- [x] Phase 2.2: Embedding generation and FAISS index
-- [x] Phase 2.3: Dense, sparse, hybrid retrieval and cross-encoder reranking
-- [x] Phase 2.4: Evaluation dataset, candidate pooling and metric engine
-- [ ] Verify annotation UI and complete relevance labeling
-- [x] Phase 2.4.6: Local Ollama installation and inference benchmark
-- [x] Reusable Python LLM client and structured output tests
-- [ ] LLM-as-a-Judge pilot, resumable annotation and human–AI agreement
-- [ ] Retrieval quality comparison and hyperparameter tuning
-- [x] Phase 3: Citation-grounded financial RAG
-- [x] Phase 4: LangGraph specialists, supervisor, critic and report
-- [x] Answer sheet and published score for figures in finished reports
-- [ ] Judge and score claims taken from filing text
-- [ ] Independent news sources, event tagging and event studies
-- [x] Phase 5a: MCP tools
-- [ ] Phase 5b: Memory and approval workflows
-- [ ] Phase 6: Financial knowledge graph
-- [x] Phase 7a: Streamlit research page
-- [x] Phase 7b: FastAPI service
-- [ ] Phase 8: MLflow, Langfuse and evaluation observability
-- [x] Phase 9a: Automated tests and Docker build on GitHub Actions
-- [x] Phase 9b: Docker
-- [x] Phase 9c: Hosted demo with SEC financial figures
-- [ ] Phase 10: Load testing, caching and scaling
-
-</details>
-
 ## Data sources and disclaimer
 
 Figures and filings come from [SEC EDGAR](https://www.sec.gov/search-filings/edgar-application-programming-interfaces). Share prices come from [Yahoo Finance](https://finance.yahoo.com/) through yfinance. Models: [BGE embeddings](https://huggingface.co/BAAI/bge-small-en-v1.5), [BGE reranker](https://huggingface.co/BAAI/bge-reranker-base) and [Qwen3 8B](https://ollama.com/library/qwen3:8b).
